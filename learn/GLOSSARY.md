@@ -23,6 +23,12 @@ examples are made up to illustrate; real numbers come only from runs.
 | **Mistake stopped** | A wrong action the reviewer rejected before it ran. | Refund on a non-refundable ticket, rejected. |
 | **Mistake let through** | A wrong action that ran because nobody reviewed it or the reviewer approved it. | A cabin change on basic economy that went through. |
 | **pass^1** | Share of tasks solved on a single try. | 30 of 50 trials correct: 60%. |
-| **pass^k** | Share of tasks solved in all k of k tries: reliability, not luck. pass^4 is the headline. | Mia's cancellation correct in 4 of 4 trials counts; 3 of 4 does not. |
+| **pass^k** | Share of tasks solved in all k of k tries: reliability, not luck. pass^3 is the headline (G14). | Mia's cancellation correct in 3 of 3 trials counts; 2 of 3 does not. |
+| **Pilot gate** | A small real run before building, to measure cost and reliability and decide go or cut. | 3 tasks per model showed 11.3 agent calls per conversation: 4.1 days of quota, not 2. |
+| **Tool-call reliability** | Share of agent turns whose tool calls ran without an error. A tool's own refusal counts as an error too, so it is a lower bound on valid calls. | Gemini 95%: 19 of 20 turns. |
+| **Thought signature** | An opaque token Gemini 3 attaches to each tool call; the next request must send it back or Gemini answers 400. | `extra_content.google.thought_signature` kept in `llm.ToolCall`. |
+| **Agent candidate** | A model tried as the support agent in the pilot. | Gemini 3.5 Flash-Lite and Groq gpt-oss-120b. |
+| **Malformed tool call** | A tool call whose arguments are not readable JSON; the bridge hands tau2 `{"unparsed_arguments": text}` so the agent sees the error. | `{"user_id": ` cut off mid-reply. |
+| **The cut** | What the plan drops, in a fixed order, when the projected run does not fit the quota: k from 4 to 3, then the "review every write action" setup. | k=3, 3 setups: 4.08 days of Gemini quota. |
 | **Practice tasks** | Tasks used to build and tune the agent (tau2's "train" split, 30 tasks). | Tasks we look at while fixing a failure. |
 | **Test tasks** | Tasks kept aside for the final measured run (tau2's "test" split, 20 tasks). | Never looked at while tuning. |

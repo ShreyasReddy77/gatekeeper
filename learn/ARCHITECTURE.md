@@ -1,6 +1,6 @@
 # Architecture
 
-Planned shape (14 Dec 2026, setup only; nothing below is built yet except `llm.py` and the tau2 data).
+Planned shape (14 Dec 2026, setup only; built so far: `llm.py`, `bridge.py`, `pilot.py` and the tau2 data).
 
 ```mermaid
 flowchart LR
@@ -37,4 +37,10 @@ flowchart LR
   ideal reviewer standing in for the human, so scores compare with the leaderboard.
 - **llm.py:** the one door for every model call: cache (with trial number), per-minute pacing, retry, daily-quota
   stop, $0 budget cap, call log in SQLite (`data/cache/gatekeeper.db`).
+- **bridge.py (built, ticket #2):** plugs the gateway into tau2: `GatewayAgent` and `GatewayUser` replace only
+  the one method that asks a model for the next message, so tau2 still runs the conversation, tools and scorer.
+  It cleans tau2's messages for strict providers and sends back each tool call's provider data (Gemini's
+  thought signature).
+- **pilot.py (built, ticket #2):** runs 3 practice tasks per candidate model, reports calls, tokens, retries and
+  tool-call reliability, and projects the full eval against each provider's daily quota (G14).
 - **Phoenix:** traces of every step, for the trace review (G7).

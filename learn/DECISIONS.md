@@ -57,7 +57,7 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Interview:** "I built first and then drilled myself on every layer, from tokens up to why each choice beat the alternative."
 
 ## G10 - Name, metrics, UI (D55)
-- **Chosen:** name Gatekeeper. Metrics: pass^1, pass^4 (headline), human load, mistakes stopped, mistakes let
+- **Chosen:** name Gatekeeper. Metrics: pass^1, pass^4 (headline; pass^3 since G14), human load, mistakes stopped, mistakes let
   through, escalation rate, tool accuracy, cost and time per conversation. 5 pages: Home (4-setup chart), Live
   chat + approvals inbox, Trace replay, Results, Deployment report. Calm and premium; amber means "a human is needed".
 - **Interview:** "Amber on the page always means one thing: a human is needed."
@@ -81,3 +81,35 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Chosen:** tau2's own airline split as is: 30 practice (train), 20 test. Supabase stays in Tokyo.
 - **Given up:** the ~20/30 split first sketched in D51 (not comparable with others); a Mumbai database (only live-app latency).
 - **Interview:** "I used the benchmark's official split, so my test number means what everyone else's does."
+
+## G14 - Pilot gate result and replan (14 Dec 2026, ticket #2)
+- **Measured (3 practice tasks per model, run 5, `uv run python -m gatekeeper.pilot`):** Gemini 3.5 Flash-Lite: tool-call reliability 95%, 0 of 3 solved,
+  11.3 agent calls (70K input tokens) and 5.7 simulator calls per conversation. Groq gpt-oss-120b: 93% reliable,
+  0 of 2 solved; on task 15 one request (8,236 tokens) was bigger than Groq's whole 8,000 tokens/min limit (413).
+- **Verdict:** NO GO under D48's 2-day rule. Smallest plan (k=3, 3 setups) needs 4.1 days of Gemini's 500 req/day.
+- **Chosen (his call, option A):** keep the full test split and run the final eval over several days: agent
+  Gemini Flash-Lite, AI reviewer Groq gpt-oss-120b (review prompts assumed to fit 8K tokens/min: not measured yet, check in #4), k=3, setups: no human, review money
+  actions, AI reviewer. Headline becomes pass^3. A daily-quota stop pauses the run; the next day's run replays
+  the cache and continues.
+- **Given up:** the 2-day budget (ticket #6 now spans ~4-5 days); "review every write action"; pass^4.
+  Rejected: 10 test tasks (~2 days, half the evidence) and piloting a NIM agent (unknown limits, another pilot).
+- **Risk:** 0 of 3 practice tasks solved. If the agent rarely succeeds alone, the setups differ mostly in which
+  mistakes a reviewer stops; tickets #3 and #5 (trace review + fix) must raise the baseline first.
+- **Update, run 6 (after the code review, same command, from the cache):** Groq's real free limit is 100 req/day,
+  not 1,000 (Groq's rate-limit page). Groq's task 15 finished on the re-run and scored 1: Groq 1 of 3, 95%. As the
+  agent Groq would need 49 days of quota, so the choice stays Gemini (4.08 days). As AI reviewer Groq needs 0.62
+  days at k=3. Tool-call reliability counts tool refusals as failures: a lower bound.
+- **Update, runs 7-9 (kimi-k3.1-pro on NIM, piloted at his request):** 2 of 3 solved (Gemini 0, Groq 1), 100%
+  reliable tool calls. No daily cap, but slow and often busy: 48.8 s per call, 429/503 retries on about half the
+  calls (NIM backoff raised to 15-120 s). Cost is wall time, not quota: k=3, 3 setups = 180 conversations x 11.3
+  agent calls ~ 2,000 calls ~ 30 h at 49 s/call (~50 h at run 9's 85 s), before the AI reviewer's calls. NIM trial
+  terms allow evaluation only, so the live demo needs another model.
+- **Chosen (his call, 14 Dec):** agent kimi-k3.1-pro on NIM for the eval, replacing Gemini Flash-Lite. Gemini
+  stays available as an AI reviewer candidate; the reviewer must not be the agent's own model (fix in #3/#4).
+  Live demo (#7): the same kimi model through a paid commercial API (Sarvam lists Kimi K3.1 Pro; price
+  unverified) so the demo matches the measured numbers; fallback a different model measured on the same practice
+  tasks and labelled on the page. Any spend is asked first.
+- **Given up:** calendar time (~30-50 h of unattended running instead of ~4 days of quota waits, about the same).
+- **Interview:** "The pilot said my plan needed four days of free quota, not two, so I made the run resumable
+  and spent calendar time instead of cutting the test set in half. Then a slower but stronger free model solved
+  2 of 3 practice tasks to Flash-Lite's 0, so I traded speed for a baseline worth reviewing."

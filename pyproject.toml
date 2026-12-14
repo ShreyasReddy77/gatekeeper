@@ -51,6 +51,8 @@ extend-select = ["I", "B", "UP", "T20", "BLE"]
 [tool.ruff.lint.per-file-ignores]
 # The setup check is a command-line report: printing is its output, and any failure is shown as FAIL.
 "src/gatekeeper/check.py" = ["T20", "BLE001"]
+# The pilot is a command-line report too: printing is its output.
+"src/gatekeeper/pilot.py" = ["T20"]
 
 [tool.mypy]
 strict = true
@@ -59,6 +61,11 @@ strict = true
 # tau2 ships no type information.
 module = ["tau2.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The bridge subclasses tau2's agent, simulator and error classes, which mypy sees as Any (tau2 has no types).
+module = ["gatekeeper.bridge"]
+disallow_subclassing_any = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

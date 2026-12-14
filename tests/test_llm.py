@@ -18,6 +18,8 @@ from gatekeeper.llm import (
     OpenAICompatibleProvider,
     ProviderReply,
     RateLimited,
+    ToolCall,
+    Tools,
     cache_key,
 )
 
@@ -31,7 +33,9 @@ class FakeProvider:
     def __init__(self) -> None:
         self.calls = 0
 
-    def __call__(self, model: str, messages: Messages, temperature: float, max_tokens: int | None) -> ProviderReply:
+    def __call__(
+        self, model: str, messages: Messages, temperature: float, max_tokens: int | None, tools: Tools | None
+    ) -> ProviderReply:
         self.calls += 1
         return ProviderReply(text=f"Hello #{self.calls}", input_tokens=12, output_tokens=3)
 
@@ -91,11 +95,13 @@ def test_with_no_budget_set_a_paid_call_is_refused_and_a_free_one_goes_through(
 class RateLimitedOnce(FakeProvider):
     """Says "too many requests" the first time, then answers normally."""
 
-    def __call__(self, model: str, messages: Messages, temperature: float, max_tokens: int | None) -> ProviderReply:
+    def __call__(
+        self, model: str, messages: Messages, temperature: float, max_tokens: int | None, tools: Tools | None
+    ) -> ProviderReply:
         if self.calls == 0:
             self.calls += 1
             raise RateLimited("429 Too Many Requests")
-        return super().__call__(model, messages, temperature, max_tokens)
+        return super().__call__(model, messages, temperature, max_tokens, tools)
 
 
 def test_a_rate_limit_then_success_gives_one_answer_after_a_retry(tmp_path: Path) -> None:
@@ -106,6 +112,16 @@ def test_a_rate_limit_then_success_gives_one_answer_after_a_retry(tmp_path: Path
 
     assert result.text == "Hello #2"
     assert waits == [2.0]
+    assert result.retries == ["RateLimited"]
+
+
+def test_a_nim_rate_limit_waits_longer_before_its_retry(tmp_path: Path) -> None:
+    waits: list[float] = []
+    gateway = Gateway(db_path=tmp_path / "test.db", provider=RateLimitedOnce(), sleep=waits.append)
+
+    gateway.complete("moonshotai/kimi-k3.1-pro", HELLO)
+
+    assert waits == [15.0]
 
 
 def test_a_429_that_names_a_daily_quota_stops_at_once_with_its_own_error(tmp_path: Path) -> None:
@@ -129,3 +145,36 @@ def test_a_429_that_names_a_daily_quota_stops_at_once_with_its_own_error(tmp_pat
     assert waits == []
     (row,) = gateway.call_log()
     assert row.attempts == 1 and row.error is not None and "DailyQuotaUsed" in row.error
+
+
+WEATHER_TOOL: Tools = [{"type": "function", "function": {"name": "get_weather", "parameters": {"type": "object"}}}]
+
+
+class ToolCallingProvider(FakeProvider):
+    """Answers with one tool call and no text, as a model does when it decides to use a tool."""
+
+    def __call__(
+        self, model: str, messages: Messages, temperature: float, max_tokens: int | None, tools: Tools | None
+    ) -> ProviderReply:
+        self.calls += 1
+        assert tools == WEATHER_TOOL  # The tools reach the provider unchanged.
+        return ProviderReply(
+            text="",
+            tool_calls=[ToolCall(id="call_1", name="get_weather", arguments='{"city": "Hyderabad"}')],
+            input_tokens=40,
+            output_tokens=9,
+        )
+
+
+def test_tool_call_reply_is_returned_and_cached_with_its_tool_calls(tmp_path: Path) -> None:
+    provider = ToolCallingProvider()
+    gateway = Gateway(db_path=tmp_path / "test.db", provider=provider, sleep=no_wait)
+
+    first = gateway.complete(MODEL, HELLO, tools=WEATHER_TOOL)
+    again = gateway.complete(MODEL, HELLO, tools=WEATHER_TOOL)
+
+    expected = [ToolCall(id="call_1", name="get_weather", arguments='{"city": "Hyderabad"}')]
+    assert first.tool_calls == again.tool_calls == expected
+    assert (first.cached, again.cached, provider.calls) == (False, True, 1)
+    # The same messages without tools are another request, not a cache hit.
+    assert cache_key(MODEL, HELLO, 0.0, None, tools=WEATHER_TOOL) != cache_key(MODEL, HELLO, 0.0, None)
