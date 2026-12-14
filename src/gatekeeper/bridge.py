@@ -35,6 +35,8 @@ class RunPaused(NonRetryableError):
 def ask(model: str, messages: list[Message], tools: list[Tool] | None) -> AssistantMessage:
     """What tau2's own `generate` does, but through the gateway: tau2 messages in, a tau2 AssistantMessage out."""
     try:
+        # shortcut: trial is always 0, so trials 2..k would replay trial 1 from the cache and inflate pass^k (E4);
+        # pass tau2's trial number through before any run with num_trials > 1 (#3).
         completion = complete(
             model, provider_messages(messages), tools=[tool.openai_schema for tool in tools] if tools else None
         )

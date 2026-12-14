@@ -38,7 +38,7 @@ FIRST_WAIT_SECONDS = 2.0
 RATE_LIMITS: dict[str, tuple[int, int]] = {
     "nvidia/nemotron-3.5-lightning-30b-a3b": (40, 1_000_000),  # NIM shows only 40 req/min; token cap unknown.
     "gemini-3.5-flash-lite": (15, 250_000),
-    "openai/gpt-oss-120b": (30, 8_000),
+    "openai/gpt-oss-120b": (10, 8_000),
 }
 # Groq: "on tokens per day (TPD)"; Gemini: "GenerateRequestsPerDayPerProjectPerModel-FreeTier".
 PER_DAY = re.compile(r"per ?day", re.IGNORECASE)

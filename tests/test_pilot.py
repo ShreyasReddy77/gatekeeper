@@ -4,12 +4,14 @@ A fake provider stands in for every model, so nothing touches the network or spe
 from pathlib import Path
 
 import pytest
-from tau2.data_model.message import AssistantMessage, ToolCall
+from tau2.data_model.message import AssistantMessage, ToolCall, ToolMessage, UserMessage
+from tau2.data_model.simulation import SimulationRun, TerminationReason
 
-from gatekeeper import llm
-from gatekeeper.bridge import EXTRA_CONTENT, RunPaused, provider_messages
+from gatekeeper import bridge, llm
+from gatekeeper.bridge import UNPARSED, RunPaused, provider_messages, tau2_tool_call
 from gatekeeper.llm import DailyQuotaUsed, Gateway, Messages, ProviderReply, Tools
-from gatekeeper.pilot import ConversationCost, decide, run_practice_tasks
+from gatekeeper.llm import ToolCall as GatewayToolCall
+from gatekeeper.pilot import ConversationCost, decide, run_practice_tasks, task_report
 
 GEMINI = "gemini-3.5-flash-lite"
 GROQ = "openai/gpt-oss-120b"
@@ -88,9 +90,68 @@ def test_messages_sent_to_providers_carry_no_nulls() -> None:
     ]
 
 
-def test_tool_calls_are_sent_back_with_their_provider_extra_content() -> None:
+def test_tool_calls_are_sent_back_with_their_provider_extra_content(monkeypatch: pytest.MonkeyPatch) -> None:
     # Gemini 3 answered 400 "Function call is missing a thought_signature" in pilot run 3.
     signature = {"google": {"thought_signature": "abc"}}
-    EXTRA_CONTENT["c2"] = signature
+    monkeypatch.setitem(bridge.EXTRA_CONTENT, "c2", signature)
     call = AssistantMessage(role="assistant", tool_calls=[ToolCall(id="c2", name="get_user_details", arguments={})])
     assert provider_messages([call])[0]["tool_calls"][0]["extra_content"] == signature
+
+
+def test_unreadable_tool_arguments_reach_tau2_as_unparsed() -> None:
+    call = tau2_tool_call(GatewayToolCall(id="c3", name="get_user_details", arguments='{"user_id": '))
+    assert call.arguments == {UNPARSED: '{"user_id": '}
+
+
+def test_task_report_counts_calls_tool_turns_and_writes() -> None:
+    def call(call_id: str, name: str, arguments: dict[str, object]) -> list[ToolCall]:
+        return [ToolCall(id=call_id, name=name, arguments=arguments)]
+
+    messages = [
+        AssistantMessage(role="assistant", content="Hi! How can I help you today?"),  # tau2's greeting: no model call
+        UserMessage(
+            role="user",
+            content="Cancel my trip.",
+            usage={"prompt_tokens": 50, "completion_tokens": 5},
+            raw_data={"cached": True, "retries": ["RateLimited"]},
+        ),
+        AssistantMessage(
+            role="assistant",
+            tool_calls=call("a", "get_user_details", {"user_id": "mia_1"}),
+            usage={"prompt_tokens": 100, "completion_tokens": 10},
+            raw_data={"cached": False, "retries": []},
+        ),
+        ToolMessage(id="a", role="tool", content="{...}", error=False),
+        AssistantMessage(
+            role="assistant",
+            tool_calls=call("b", "get_reservation_details", {UNPARSED: "{"}),
+            usage={"prompt_tokens": 200, "completion_tokens": 10},
+            raw_data={"cached": False, "retries": ["Overloaded"]},
+        ),
+        ToolMessage(id="b", role="tool", content="Error: unexpected argument", error=True),
+        # The conversation stopped before this write ran: no tool result, so the turn is not ok.
+        AssistantMessage(
+            role="assistant",
+            tool_calls=call("c", "cancel_reservation", {"reservation_id": "4WQ150"}),
+            usage={"prompt_tokens": 300, "completion_tokens": 10},
+            raw_data={"cached": False, "retries": []},
+        ),
+    ]
+    simulation = SimulationRun(
+        id="s1",
+        task_id="12",
+        start_time="",
+        end_time="",
+        duration=9.0,
+        termination_reason=TerminationReason.MAX_STEPS,
+        messages=messages,
+    )
+
+    report = task_report("gemini-3.5-flash-lite", simulation)
+
+    assert (report.agent_calls, report.agent_input_tokens, report.agent_output_tokens) == (3, 600, 30)
+    assert (report.simulator_calls, report.simulator_input_tokens) == (1, 50)
+    assert (report.cached_calls, report.rate_limit_retries, report.overloaded_retries) == (1, 1, 1)
+    assert (report.malformed_tool_calls, report.tool_call_turns, report.tool_call_turns_ok) == (1, 3, 1)
+    assert report.write_actions == 1
+    assert (report.reward, report.termination, report.error) == (None, "max_steps", None)

@@ -33,13 +33,13 @@ SETUPS = ["no human", "review every write action", "review money actions", "AI r
 PLANS = [(4, SETUPS), (3, SETUPS), (3, [setup for setup in SETUPS if setup != "review every write action"])]
 QUOTA_DAYS = 2  # The full eval must fit in 2 days of free quota (G3).
 # Free requests and tokens per day, per provider; None = not published. MODELS.md has the sources.
-# Until the pilot sets it.
 DAILY_QUOTAS: dict[str, tuple[int | None, int | None]] = {
     "gemini": (500, None),
-    "groq": (1_000, 200_000),
+    "groq": (100, 200_000),
     "nvidia": (None, None),
 }
-# A candidate calls tools reliably when this share of its tool-calling turns were valid and ran. Until the pilot sets it.
+# A candidate calls tools reliably when this share of its tool-calling turns ran without an error. Set before the
+# pilot (G3), not tuned on its results.
 RELIABLE_SHARE = 0.9
 
 
@@ -62,7 +62,9 @@ class TaskReport(BaseModel):
     overloaded_retries: int  # 503s that a retry got past.
     malformed_tool_calls: int
     tool_call_turns: int
-    tool_call_turns_ok: int  # Turns whose every tool call was valid and ran without an error.
+    # Turns whose every tool call ran without an error. A tool's own refusal ("reservation not found") is an error
+    # too, so this is a lower bound on valid calls.
+    tool_call_turns_ok: int
     write_actions: int
     error: str | None  # Why tau2 gave up on the conversation (EmptyReply, a 5xx), if it did.
 
@@ -186,11 +188,23 @@ def provider_days(agent: str, reviewer: str, cost: ConversationCost, k: int, set
     return days
 
 
+def cheapest_reviewer(
+    agent: str, cost: ConversationCost, k: int, setups: list[str], candidates: list[str]
+) -> tuple[str, dict[str, float]]:
+    """The AI reviewer candidate whose plan needs the fewest days, and those days per provider."""
+    options = {model: provider_days(agent, model, cost, k, setups) for model in candidates}
+    reviewer = min(options, key=lambda model: max(options[model].values()))
+    return reviewer, options[reviewer]
+
+
+def days_text(days: dict[str, float]) -> str:
+    return ", ".join(f"{provider} {needed:.2f}" for provider, needed in days.items())
+
+
 def decide(agent: str, cost: ConversationCost, candidates: list[str]) -> Decision:
     """The first plan in PLANS that fits; for each plan the AI reviewer is the candidate that needs the fewest days."""
     for k, setups in PLANS:
-        reviewer = min(candidates, key=lambda model: max(provider_days(agent, model, cost, k, setups).values()))
-        days = provider_days(agent, reviewer, cost, k, setups)
+        reviewer, days = cheapest_reviewer(agent, cost, k, setups, candidates)
         decision = Decision(go=max(days.values()) <= QUOTA_DAYS, k=k, setups=setups, reviewer=reviewer, days=days)
         if decision.go:
             return decision
@@ -198,7 +212,7 @@ def decide(agent: str, cost: ConversationCost, candidates: list[str]) -> Decisio
 
 
 def reliability(reports: list[TaskReport]) -> float:
-    """Share of agent turns with a tool call whose every call was valid and ran."""
+    """Share of agent turns with a tool call whose every call ran without an error (a lower bound, see TaskReport)."""
     turns = sum(r.tool_call_turns for r in reports)
     return sum(r.tool_call_turns_ok for r in reports) / turns if turns else 0.0
 
@@ -238,7 +252,7 @@ def print_report(reports: dict[str, list[TaskReport]]) -> None:
                 f"{f'{r.tool_call_turns_ok}/{r.tool_call_turns}':>9}{r.write_actions:>7}{r.cached_calls:>7}"
                 f"{r.wall_seconds:>7.0f}  {end}"
             )
-    print("\nTool-call reliability (turns whose tool calls were valid and ran):")
+    print("\nTool-call reliability (turns whose tool calls ran without an error; tool refusals count as errors):")
     for model, runs in reports.items():
         print(f"  {model}: {reliability(runs):.0%}")
 
@@ -251,8 +265,8 @@ def print_report(reports: dict[str, list[TaskReport]]) -> None:
             f" {cost.write_actions:.1f} write actions"
         )
         for k, setups in PLANS:
-            days = provider_days(model, model, cost, k, setups)
-            print(f"    k={k}, {len(setups)} setups: " + ", ".join(f"{p} {d:.2f}" for p, d in days.items()))
+            reviewer, days = cheapest_reviewer(model, cost, k, setups, list(reports))
+            print(f"    k={k}, {len(setups)} setups, AI reviewer {reviewer}: {days_text(days)}")
     print("  NIM publishes no daily cap, so the simulator's days show 0: a real 429 is the only check.")
     print("  Not counted: setups share cached calls until their first review differs, so the real need is lower.")
 
@@ -263,10 +277,7 @@ def print_report(reports: dict[str, list[TaskReport]]) -> None:
     decision = decide(agent, conversation_cost(reports[agent]), list(reports))
     verdict = "GO" if decision.go else "NO GO even after the cuts: replan"
     print(f"\nAgent model: {agent}. AI reviewer model: {decision.reviewer}.")
-    print(
-        f"{verdict}: k={decision.k}, setups: {', '.join(decision.setups)};"
-        f" days needed: " + ", ".join(f"{p} {d:.2f}" for p, d in decision.days.items())
-    )
+    print(f"{verdict}: k={decision.k}, setups: {', '.join(decision.setups)}; days needed: {days_text(decision.days)}")
 
 
 def main() -> None:

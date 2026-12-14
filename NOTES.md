@@ -56,3 +56,12 @@ if quota is short, cut k to 3 before cutting a setup.
   instead of upgrading; 15 booked the wrong flights; 17 only read, never wrote). Needs 4.1 days of quota for
   the smallest plan: NO GO under the 2-day rule. He chose a multi-day run (G14).
 - A cached replay of the Gemini tasks made 0 provider calls.
+- Groq's real free limits for gpt-oss-120b are 10 req/min and **100 req/day** (console.groq.com/docs/rate-limits,
+  fetched 14 Dec), not the 30 / 1,000 remembered from Insider. Fixed in llm.py, pilot.py and MODELS.md.
+- Run 6 (14 Dec, after the code review; command `uv run python -m gatekeeper.pilot`): the cache replayed every done
+  call; Groq task 15's request that got 413 in run 3 went through this time (Groq says cached tokens do not count
+  toward its limits, a likely reason) and the task finished: **score 1**. Groq now 1 of 3 solved, 95% reliable.
+  Gemini unchanged (0 of 3, 95%, 4.08 days for k=3, 3 setups). At 100 req/day, Groq as the agent needs 49 days:
+  not a real option. The printed "Agent model: gpt-oss-120b" comes from `choose_agent` ranking score before days.
+- Tool-call reliability counts a tool's own refusal ("reservation not found") as a failure too, so 95% is a lower
+  bound on valid calls, not the exact share.

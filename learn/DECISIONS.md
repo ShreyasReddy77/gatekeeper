@@ -83,17 +83,21 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Interview:** "I used the benchmark's official split, so my test number means what everyone else's does."
 
 ## G14 - Pilot gate result and replan (14 Dec 2026, ticket #2)
-- **Measured (3 practice tasks per model, run 5):** Gemini 3.5 Flash-Lite: tool-call reliability 95%, 0 of 3 solved,
+- **Measured (3 practice tasks per model, run 5, `uv run python -m gatekeeper.pilot`):** Gemini 3.5 Flash-Lite: tool-call reliability 95%, 0 of 3 solved,
   11.3 agent calls (70K input tokens) and 5.7 simulator calls per conversation. Groq gpt-oss-120b: 93% reliable,
   0 of 2 solved; on task 15 one request (8,236 tokens) was bigger than Groq's whole 8,000 tokens/min limit (413).
 - **Verdict:** NO GO under D48's 2-day rule. Smallest plan (k=3, 3 setups) needs 4.1 days of Gemini's 500 req/day.
 - **Chosen (his call, option A):** keep the full test split and run the final eval over several days: agent
-  Gemini Flash-Lite, AI reviewer Groq gpt-oss-120b (short prompts, fits 8K), k=3, setups: no human, review money
+  Gemini Flash-Lite, AI reviewer Groq gpt-oss-120b (review prompts assumed to fit 8K tokens/min: not measured yet, check in #4), k=3, setups: no human, review money
   actions, AI reviewer. Headline becomes pass^3. A daily-quota stop pauses the run; the next day's run replays
   the cache and continues.
 - **Given up:** the 2-day budget (ticket #6 now spans ~4-5 days); "review every write action"; pass^4.
   Rejected: 10 test tasks (~2 days, half the evidence) and piloting a NIM agent (unknown limits, another pilot).
 - **Risk:** 0 of 3 practice tasks solved. If the agent rarely succeeds alone, the setups differ mostly in which
   mistakes a reviewer stops; tickets #3 and #5 (trace review + fix) must raise the baseline first.
+- **Update, run 6 (after the code review, same command, from the cache):** Groq's real free limit is 100 req/day,
+  not 1,000 (Groq's rate-limit page). Groq's task 15 finished on the re-run and scored 1: Groq 1 of 3, 95%. As the
+  agent Groq would need 49 days of quota, so the choice stays Gemini (4.08 days). As AI reviewer Groq needs 0.62
+  days at k=3. Tool-call reliability counts tool refusals as failures: a lower bound.
 - **Interview:** "The pilot said my plan needed four days of free quota, not two, so I made the run resumable
   and spent calendar time instead of cutting the test set in half."

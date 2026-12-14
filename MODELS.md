@@ -8,7 +8,7 @@ Flash-Lite, AI reviewer Groq gpt-oss-120b, customer simulator NIM nemotron.
 |---|---|---|---|---|
 | `nvidia/nemotron-3.5-lightning-30b-a3b` | NVIDIA NIM (build.nvidia.com) | 40 req/min; daily cap and token limit not shown | Works (pilot: ~6 calls per conversation, no 429 seen) | Customer simulator. Key OK 14 Dec 2026: "ready" cost 23 in / 140 out tokens, so it likely reasons before answering (slower, more tokens) |
 | `gemini-3.5-flash-lite` | Google AI Studio, `gatekeeper` project, Free tier | 15 req/min, 250,000 tokens/min, **500 req/day** | Works: 95% of tool-call turns valid; needs each call's thought signature sent back | AI Studio Rate limit page, 14 Dec 2026 (his screenshot). Gemma 4 26B/31B on the paid project showed 30 RPM / 16K TPM / 14.4K RPD; free-tier Gemma numbers not seen |
-| `openai/gpt-oss-120b` | Groq, free plan | 30 req/min, 1,000 req/day, 8,000 tokens/min, 200,000 tokens/day | Works (93%), but one airline request can exceed 8,000 tokens: 413, not 429 | Groq limits as seen on Insider, Dec 2026 |
+| `openai/gpt-oss-120b` | Groq, free plan | 10 req/min, **100 req/day**, 8,000 tokens/min, 200,000 tokens/day | Works (95%, 1 of 3 solved); one request of 8,236 tokens got 413 once, then went through on a re-run | console.groq.com/docs/rate-limits, fetched 14 Dec 2026 |
 | `qwen/qwen3.8-27b` | Groq, free plan | Same as above | Unverified | Insider's MODELS.md; Groq marks it "preview"; not wired |
 
 Cerebras was dropped: it needs a card (NOTES.md, 14 Dec). Other ids this NIM key can use include
@@ -19,7 +19,7 @@ the AI Studio key also has `gemma-4-26b-a4b-it` and `gemma-4-31b-it` (fallback s
 
 - `llm.py` pacing uses the per-minute numbers above (`RATE_LIMITS`); the pilot checks them against real 429s.
 - Daily quotas stop a run (`DailyQuotaUsed`); the same command re-run later replays from the cache.
-- pass^4 needs 4 real answers per request, so the cache key holds the trial number (0-3).
+- pass^3 (G14) needs 3 real answers per request, so the cache key holds the trial number (0-2).
 - The full eval needs ~4.1 days of Gemini's 500 req/day (k=3, 3 setups, 11.3 agent calls per conversation);
   he chose a multi-day run over cutting the test set (G14). The 2-day rule of D48 is replaced.
 - Groq's 200,000 tokens/day is the tightest known limit: one airline conversation is many calls with the

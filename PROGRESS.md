@@ -53,8 +53,40 @@ practice tasks. Which replan?"
 - C: pilot a NIM model as the agent (no published daily cap). Costs another pilot run; limits unknown.
 Also flag: 0/3 success at baseline; if the agent almost never succeeds, setups differ only in what they catch.
 
+## Open strategy questions (asked 14 Dec, after G14), my recommendations
+1. Keep Gatekeeper? Rec: YES, reframed: "can a free model + a human reviewer match a frontier model, and where
+   should the human sit?" Compare against published tau2 airline leaderboard numbers (cite them; look them up).
+2. Scope: Rec: ship order = agent + eval + static results first (#3-#6, #9); live backend + approvals inbox (#7, #8)
+   only if the final run has started by ~22 Dec. Hard checkpoint after #5: practice pass rate too low -> stronger
+   free model or stop, before the 4-day run.
+3. Applications: Rec: start 2/day NOW with StoreScout, don't wait for 26 Jan (changes D30, his call).
+4. Showcase (4+ weeks): Rec: cut toward ~2 weeks; job-specific mini projects (1-2 days, per target company) beat
+   another big portfolio project.
+5. (asked 14 Dec) Use his Claude Pro subscription as the agent model? Answer given: no; Pro covers building
+   (claude.ai, Claude Code), not powering an app or a 2,000-call eval (I believe terms forbid that; he should check
+   them himself; usage limits would also stop it). Rec: keep free models for building/debugging; price a
+   final measured run on a Claude model via the paid API (check current prices with the claude-api skill, prompt
+   caching for the fixed policy + tools) against his Rs 500-1,000 reserve. Ask before spending.
+6. (asked 14 Dec) He wants legal free access to stronger models FIRST, before building. Research agent started
+   (background) -> writes `docs/research/free-strong-models.md` (ranked top 3, costs in Rs). Strong lead already in
+   hand: his NIM key lists kimi-k3.1-pro, glm-5.3-flash, minimax-m3.1-flash (no published daily cap). On resume:
+   read that file, then pilot the best candidate on tasks 12/15/17 (pilot.CANDIDATES) to compare with Gemini 0/3.
+   RESEARCH DONE (file written). Top 3: (1) NIM kimi-k3.1-pro / glm-5.3-flash, Rs 0, trial terms s1.4 allow
+   "internal testing and evaluation", s4.2 forbids showing outputs to others -> eval only, NOT the live demo;
+   limits unpublished (40 RPM per forum); check for a credit balance on build.nvidia.com. (2) Sarvam sarvam-105b,
+   Rs 100 free credit, intro prices end 31 Dec, tool calling, self-reported Tau2 68.3 -> live demo / backup.
+   (3) DeepSeek v4-pro off-peak ~Rs 300-600, or OpenRouter $10 top-up -> 1,000 free req/day.
+   Rec: pilot kimi-k3.1-pro on NIM next (Rs 0). His to-do: look on build.nvidia.com for a credits balance.
+
 ## Next step
-0. Get his A/B/C answer; then do steps 3-4 below (step 1-2 done).
+ANSWERED 14 Dec: **A** (multi-day final run, k=3, 3 setups; G14). Steps 1-3 DONE (docs written: NOTES, MODELS, G14,
+GLOSSARY, ARCHITECTURE). Committed 92ed835 on branch `ticket-2-pilot-gate` (not pushed; pushing is his).
+Code review DONE and fixes COMMITTED (14 Dec, 2nd commit on ticket-2-pilot-gate; 12 tests pass). Groq's real free
+limit is 100 req/day (fetched). Run 6 (cached): Groq task 15 now scored 1 -> Groq 1/3, 95%; Gemini unchanged 4.08
+days; G14 choice stays Gemini. Ticket report given. Left open for him: `choose_agent` ranks score before days, so it
+printed Groq (49 days) as agent; fix in #3 or accept? (Rec: fix in #3: only candidates whose plan fits ~5 days.)
+NEXT: he merges/pushes and closes #2. Then ticket #3: wire tau2's trial number into bridge.ask (shortcut in
+bridge.py, E4) BEFORE any k>1 run; raise the 0/3 baseline (G14 risk); pilot kimi-k3.1-pro on NIM (Q6).
 1. Real run: `uv run python -m gatekeeper.pilot` (background, log to scratchpad; Groq 8K TPM is slow). If a provider
    rejects tau2's message format (e.g. `tool_calls: null`, top-level `name` in tool calls), clean it in `bridge.ask`.
 2. Run it a 2nd time: must make 0 provider calls (all cached).
@@ -87,6 +119,7 @@ Also flag: 0/3 success at baseline; if the agent almost never succeeds, setups d
 Answered 14 Dec: G1-G12 ok; tau2 split as is; Supabase stays Tokyo (G13).
 
 ## Read on resume
+- docs/research/free-strong-models.md (if written)
 - PROGRESS.md
 - learn/plans/slice-01.md
 - learn/DECISIONS.md
