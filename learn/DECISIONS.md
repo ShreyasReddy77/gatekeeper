@@ -57,7 +57,7 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Interview:** "I built first and then drilled myself on every layer, from tokens up to why each choice beat the alternative."
 
 ## G10 - Name, metrics, UI (D55)
-- **Chosen:** name Gatekeeper. Metrics: pass^1, pass^4 (headline), human load, mistakes stopped, mistakes let
+- **Chosen:** name Gatekeeper. Metrics: pass^1, pass^4 (headline; pass^3 since G14), human load, mistakes stopped, mistakes let
   through, escalation rate, tool accuracy, cost and time per conversation. 5 pages: Home (4-setup chart), Live
   chat + approvals inbox, Trace replay, Results, Deployment report. Calm and premium; amber means "a human is needed".
 - **Interview:** "Amber on the page always means one thing: a human is needed."
@@ -81,3 +81,19 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Chosen:** tau2's own airline split as is: 30 practice (train), 20 test. Supabase stays in Tokyo.
 - **Given up:** the ~20/30 split first sketched in D51 (not comparable with others); a Mumbai database (only live-app latency).
 - **Interview:** "I used the benchmark's official split, so my test number means what everyone else's does."
+
+## G14 - Pilot gate result and replan (14 Dec 2026, ticket #2)
+- **Measured (3 practice tasks per model, run 5):** Gemini 3.5 Flash-Lite: tool-call reliability 95%, 0 of 3 solved,
+  11.3 agent calls (70K input tokens) and 5.7 simulator calls per conversation. Groq gpt-oss-120b: 93% reliable,
+  0 of 2 solved; on task 15 one request (8,236 tokens) was bigger than Groq's whole 8,000 tokens/min limit (413).
+- **Verdict:** NO GO under D48's 2-day rule. Smallest plan (k=3, 3 setups) needs 4.1 days of Gemini's 500 req/day.
+- **Chosen (his call, option A):** keep the full test split and run the final eval over several days: agent
+  Gemini Flash-Lite, AI reviewer Groq gpt-oss-120b (short prompts, fits 8K), k=3, setups: no human, review money
+  actions, AI reviewer. Headline becomes pass^3. A daily-quota stop pauses the run; the next day's run replays
+  the cache and continues.
+- **Given up:** the 2-day budget (ticket #6 now spans ~4-5 days); "review every write action"; pass^4.
+  Rejected: 10 test tasks (~2 days, half the evidence) and piloting a NIM agent (unknown limits, another pilot).
+- **Risk:** 0 of 3 practice tasks solved. If the agent rarely succeeds alone, the setups differ mostly in which
+  mistakes a reviewer stops; tickets #3 and #5 (trace review + fix) must raise the baseline first.
+- **Interview:** "The pilot said my plan needed four days of free quota, not two, so I made the run resumable
+  and spent calendar time instead of cutting the test set in half."

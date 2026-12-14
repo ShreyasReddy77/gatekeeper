@@ -24,5 +24,8 @@ examples are made up to illustrate; real numbers come only from runs.
 | **Mistake let through** | A wrong action that ran because nobody reviewed it or the reviewer approved it. | A cabin change on basic economy that went through. |
 | **pass^1** | Share of tasks solved on a single try. | 30 of 50 trials correct: 60%. |
 | **pass^k** | Share of tasks solved in all k of k tries: reliability, not luck. pass^4 is the headline. | Mia's cancellation correct in 4 of 4 trials counts; 3 of 4 does not. |
+| **Pilot gate** | A small real run before building, to measure cost and reliability and decide go or cut. | 3 tasks per model showed 11.3 agent calls per conversation: 4.1 days of quota, not 2. |
+| **Tool-call reliability** | Share of agent turns whose tool calls were valid JSON and ran without error. | Gemini 95%: 19 of 20 turns. |
+| **Thought signature** | An opaque token Gemini 3 attaches to each tool call; the next request must send it back or Gemini answers 400. | `extra_content.google.thought_signature` kept in `llm.ToolCall`. |
 | **Practice tasks** | Tasks used to build and tune the agent (tau2's "train" split, 30 tasks). | Tasks we look at while fixing a failure. |
 | **Test tasks** | Tasks kept aside for the final measured run (tau2's "test" split, 20 tasks). | Never looked at while tuning. |

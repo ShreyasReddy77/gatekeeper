@@ -24,7 +24,10 @@ import openai
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-Messages = list[dict[str, str]]
+# OpenAI-format chat messages and tool definitions. Values are not all strings: an assistant turn can carry
+# tool_calls, and a tool definition holds a JSON schema.
+Messages = list[dict[str, Any]]
+Tools = list[dict[str, Any]]
 
 # Anchored to the project folder, so running from elsewhere never starts a fresh, empty cache.
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "gatekeeper.db"
@@ -83,10 +86,23 @@ class EmptyReply(Exception):
     """The provider answered with no text. Never cached, or every re-run would silently reuse the empty answer."""
 
 
+class ToolCall(BaseModel):
+    """One tool call a model asked for. arguments is the provider's raw JSON text, kept as sent, so a malformed
+    call reaches the caller (and the pilot's count) instead of failing here."""
+
+    id: str
+    name: str
+    arguments: str
+    # Provider data that must be sent back with the call: Gemini 3 answers 400 to a replayed call without its
+    # thought_signature (pilot run 3).
+    extra_content: dict[str, Any] | None = None
+
+
 class ProviderReply(BaseModel):
     """What a provider sends back for one request."""
 
     text: str
+    tool_calls: list[ToolCall] = []
     input_tokens: int
     output_tokens: int
 
@@ -95,10 +111,12 @@ class Completion(BaseModel):
     """What the gateway gives back to the caller."""
 
     text: str
+    tool_calls: list[ToolCall]
     model: str
     input_tokens: int
     output_tokens: int
     cached: bool
+    retries: list[str]  # The error behind each retry ("RateLimited" = 429, "Overloaded" = 503); [] from the cache.
 
 
 class CallLogRow(BaseModel):
@@ -117,7 +135,9 @@ class CallLogRow(BaseModel):
 
 
 class Provider(Protocol):
-    def __call__(self, model: str, messages: Messages, temperature: float, max_tokens: int | None) -> ProviderReply: ...
+    def __call__(
+        self, model: str, messages: Messages, temperature: float, max_tokens: int | None, tools: Tools | None
+    ) -> ProviderReply: ...
 
 
 class Gateway:
@@ -145,6 +165,10 @@ class Gateway:
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )"""
             )
+            # Caches made before tool calls existed lack this column; adding it keeps their rows.
+            columns = [column[1] for column in db.execute("PRAGMA table_info(llm_cache)")]
+            if "tool_calls" not in columns:
+                db.execute("ALTER TABLE llm_cache ADD COLUMN tool_calls TEXT NOT NULL DEFAULT '[]'")
             db.execute(
                 """CREATE TABLE IF NOT EXISTS llm_calls (
                     id INTEGER PRIMARY KEY,
@@ -176,40 +200,52 @@ class Gateway:
         max_tokens: int | None = None,
         trial: int = 0,
         use_cache: bool = True,
+        tools: Tools | None = None,
     ) -> Completion:
         """trial: which of the k runs of a task this is. Same request, other trial: a fresh answer, cached on its own.
-        With use_cache=False the call always reaches the provider and is not stored; it is still paced and logged."""
+        With use_cache=False the call always reaches the provider and is not stored; it is still paced and logged.
+        tools: OpenAI-format tool definitions; the model may answer with tool calls instead of text."""
         start = time.perf_counter()
-        key = cache_key(model, messages, temperature, max_tokens, trial)
+        key = cache_key(model, messages, temperature, max_tokens, trial, tools)
 
         row = None
         if use_cache:
             with self._db() as db:
                 row = db.execute(
-                    "SELECT text, input_tokens, output_tokens FROM llm_cache WHERE key = ?", (key,)
+                    "SELECT text, input_tokens, output_tokens, tool_calls FROM llm_cache WHERE key = ?", (key,)
                 ).fetchone()
         if row is not None:
             self._log(model, trial, row[1], row[2], start, cost=0.0, cached=True, attempts=0)
-            return Completion(text=row[0], model=model, input_tokens=row[1], output_tokens=row[2], cached=True)
+            return Completion(
+                text=row[0],
+                tool_calls=[ToolCall(**call) for call in json.loads(row[3])],
+                model=model,
+                input_tokens=row[1],
+                output_tokens=row[2],
+                cached=True,
+                retries=[],
+            )
 
         attempts = 0
+        retries: list[str] = []
         try:
             self._check_budget(model)
             while True:
                 attempts += 1
-                self._pace(model, estimate_tokens(messages))
+                self._pace(model, estimate_tokens(messages, tools))
                 sent = self.clock()
                 try:
-                    reply = self.provider(model, messages, temperature, max_tokens)
+                    reply = self.provider(model, messages, temperature, max_tokens, tools)
                     self.sent.setdefault(model, []).append((sent, reply.input_tokens + reply.output_tokens))
                     break
                 except RateLimited as error:
                     if attempts == MAX_ATTEMPTS:
                         raise
+                    retries.append(type(error).__name__)
                     # 2s, 4s, 8s, 16s, or longer if the provider says so.
                     self.sleep(max(FIRST_WAIT_SECONDS * 2 ** (attempts - 1), error.retry_after or 0.0))
-            if not reply.text.strip():
-                raise EmptyReply(f"{model} returned no text")
+            if not reply.text.strip() and not reply.tool_calls:
+                raise EmptyReply(f"{model} returned no text and no tool call")
             cost = cost_usd(model, reply.input_tokens, reply.output_tokens)
         except Exception as error:
             # Any failure (429/503 after the last try, auth, timeout, empty reply, budget) still gets a row.
@@ -219,17 +255,26 @@ class Gateway:
         if use_cache:
             with self._db() as db:
                 db.execute(
-                    "INSERT OR REPLACE INTO llm_cache (key, model, text, input_tokens, output_tokens)"
-                    " VALUES (?, ?, ?, ?, ?)",
-                    (key, model, reply.text, reply.input_tokens, reply.output_tokens),
+                    "INSERT OR REPLACE INTO llm_cache (key, model, text, input_tokens, output_tokens, tool_calls)"
+                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        key,
+                        model,
+                        reply.text,
+                        reply.input_tokens,
+                        reply.output_tokens,
+                        json.dumps([call.model_dump() for call in reply.tool_calls]),
+                    ),
                 )
         self._log(model, trial, reply.input_tokens, reply.output_tokens, start, cost, cached=False, attempts=attempts)
         return Completion(
             text=reply.text,
+            tool_calls=reply.tool_calls,
             model=model,
             input_tokens=reply.input_tokens,
             output_tokens=reply.output_tokens,
             cached=False,
+            retries=retries,
         )
 
     def _check_budget(self, model: str) -> None:
@@ -307,10 +352,10 @@ class Gateway:
         ]
 
 
-def estimate_tokens(messages: Messages) -> int:
+def estimate_tokens(messages: Messages, tools: Tools | None = None) -> int:
     # shortcut: characters / 3 is close, not exact (Groq counted up to a third more on Insider);
-    # use a tokenizer if the call log shows a 413.
-    return sum(len(message["content"]) for message in messages) // 3
+    # use a tokenizer if the call log shows a 413. The JSON text counts tool calls and tool schemas too.
+    return len(json.dumps(messages) + json.dumps(tools)) // 3
 
 
 def retry_after(message: str) -> float | None:
@@ -323,7 +368,14 @@ def retry_after(message: str) -> float | None:
     return int(minutes or 0) * 60 + seconds
 
 
-def cache_key(model: str, messages: Messages, temperature: float, max_tokens: int | None, trial: int = 0) -> str:
+def cache_key(
+    model: str,
+    messages: Messages,
+    temperature: float,
+    max_tokens: int | None,
+    trial: int = 0,
+    tools: Tools | None = None,
+) -> str:
     """Same request and trial in, same key out. sort_keys makes the JSON text stable."""
     request: dict[str, Any] = {
         "model": model,
@@ -331,6 +383,7 @@ def cache_key(model: str, messages: Messages, temperature: float, max_tokens: in
         "temperature": temperature,
         "max_tokens": max_tokens,
         "trial": trial,
+        "tools": tools,
     }
     return hashlib.sha256(json.dumps(request, sort_keys=True).encode("utf-8")).hexdigest()
 
@@ -354,7 +407,9 @@ class OpenAICompatibleProvider:
             self.clients[provider] = openai.OpenAI(api_key=os.environ[key_name], base_url=base_url, max_retries=0)
         return self.clients[provider]
 
-    def __call__(self, model: str, messages: Messages, temperature: float, max_tokens: int | None) -> ProviderReply:
+    def __call__(
+        self, model: str, messages: Messages, temperature: float, max_tokens: int | None, tools: Tools | None
+    ) -> ProviderReply:
         client = self._client(MODEL_PROVIDER[model])
         try:
             response = client.chat.completions.create(
@@ -362,6 +417,7 @@ class OpenAICompatibleProvider:
                 messages=messages,  # type: ignore[arg-type]
                 temperature=temperature,
                 max_tokens=max_tokens,
+                tools=tools or openai.omit,  # type: ignore[arg-type]  # omit: some providers reject "tools": null.
             )
         except openai.RateLimitError as error:
             wait = retry_after(str(error))
@@ -374,8 +430,19 @@ class OpenAICompatibleProvider:
                 raise  # Other 5xx errors may be real bugs; retrying would only hide them.
             raise Overloaded(str(error)) from error
         usage = response.usage
+        message = response.choices[0].message
         return ProviderReply(
-            text=response.choices[0].message.content or "",
+            text=message.content or "",
+            tool_calls=[
+                ToolCall(
+                    id=call.id,
+                    name=call.function.name,
+                    arguments=call.function.arguments,
+                    extra_content=(call.model_extra or {}).get("extra_content"),
+                )
+                for call in message.tool_calls or []
+                if call.type == "function"
+            ],
             input_tokens=usage.prompt_tokens if usage else 0,
             output_tokens=usage.completion_tokens if usage else 0,
         )
@@ -398,10 +465,15 @@ _default_gateway: Gateway | None = None
 
 
 def complete(
-    model: str, messages: Messages, temperature: float = 0.0, max_tokens: int | None = None, trial: int = 0
+    model: str,
+    messages: Messages,
+    temperature: float = 0.0,
+    max_tokens: int | None = None,
+    trial: int = 0,
+    tools: Tools | None = None,
 ) -> Completion:
     """The one function the rest of Gatekeeper calls."""
     global _default_gateway
     if _default_gateway is None:
         _default_gateway = Gateway(DEFAULT_DB_PATH, OpenAICompatibleProvider())
-    return _default_gateway.complete(model, messages, temperature, max_tokens, trial)
+    return _default_gateway.complete(model, messages, temperature, max_tokens, trial, tools=tools)

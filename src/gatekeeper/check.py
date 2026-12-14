@@ -29,7 +29,7 @@ def check_model(provider: OpenAICompatibleProvider, model: str) -> str:
         print(f"MISSING {model}: {key_name} is empty. {HINTS[name]}")
         return "MISSING"
     try:
-        reply = provider(model, [{"role": "user", "content": "Reply with the single word: ready"}], 0.0, None)
+        reply = provider(model, [{"role": "user", "content": "Reply with the single word: ready"}], 0.0, None, None)
     except Exception as error:
         print(f"FAIL    {model}: {error!r}\n        {HINTS[name]}")
         if isinstance(error, openai.NotFoundError):  # A wrong model id is the likely cause: show the real ones.

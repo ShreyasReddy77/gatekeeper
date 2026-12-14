@@ -38,3 +38,21 @@ if quota is short, cut k to 3 before cutting a setup.
 - Supabase region is `ap-northeast-1` (Tokyo), not Mumbai as planned. Fine for the eval (runs locally);
   adds latency for the live app. Not worth recreating unless the live demo feels slow.
 - NIM nemotron answered "ready" with 140 output tokens: probably thinks before answering. The pilot measures it.
+
+## 14 Dec 2026: pilot gate (ticket #2), five runs
+- Run 1: every task infrastructure_error. NIM 400 "tool_calls: Value is not nullable": tau2 sends `null` keys and a
+  top-level tool-call `name`. Fixed in `bridge.provider_messages`. Gemini 400 "Invalid Auth key": old key expired;
+  he made a new one.
+- tau2 needs its English language pack: copied `data/tau2/multilingual/en/` from the uv git cache (MIT).
+- Run 3: Gemini 400 "Function call is missing a thought_signature". Gemini 3 attaches a signature to each tool call
+  and needs it back. Fixed: `llm.ToolCall.extra_content`, re-attached by call id in the bridge.
+- Run 3: Groq 413 "Request too large ... TPM Limit 8000, Requested 8236". One airline request is bigger than
+  Groq's whole per-minute limit: no pacing fixes that, Groq cannot be the agent.
+- Run 3 crashed in the report: tau2's ToolMessage has no `raw_data`. Fixed.
+- Run 4: Gemini still 400. Its first tool-call reply had been cached in run 3 BEFORE the fix, without the
+  signature, and the cache kept replaying it. Deleted those 3 rows. Lesson: a cache that stores a lossy reply
+  replays the loss forever; when the stored shape changes, drop the rows made before it.
+- Run 5 (the result): Gemini 95% reliable tool calls but 0 of 3 tasks solved (task 12 transferred to a human
+  instead of upgrading; 15 booked the wrong flights; 17 only read, never wrote). Needs 4.1 days of quota for
+  the smallest plan: NO GO under the 2-day rule. He chose a multi-day run (G14).
+- A cached replay of the Gemini tasks made 0 provider calls.
