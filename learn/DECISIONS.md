@@ -1,0 +1,83 @@
+# Decisions (Gatekeeper)
+
+Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` has the full ones). Newest last.
+
+## G1 - A new project 3 on tau2-bench, ship about 28 Dec 2026 (D46)
+- **Chosen:** a multi-step, action-taking support agent on tau2-bench's airline domain, about 12 days.
+- **Given up:** Insider (closed 11 Dec, not shipped).
+- **Interview:** "I closed a project with a negative result and used the time on a harder benchmark."
+
+## G2 - Rs 0 (D47)
+- **Chosen:** free tiers only; Insider's paid AI Studio key is never used; `llm.py` refuses any paid call.
+- **Interview:** "The whole eval ran on free tiers, cached so a re-run costs nothing."
+
+## G3 - Pilot before building (D48)
+- **Chosen:** day 1 runs 3 tasks per free model (Cerebras qwen-3.8-27b, Gemini Flash-Lite on a new free key,
+  Groq gpt-oss-120b) and measures calls, tokens, errors and score per task. The full eval must fit in 2 days
+  of free quota, or it is cut before more code is written.
+- **Given up:** starting with the fun parts (UI, backend).
+- **Interview:** "Before building I measured what one task costs, and sized the eval to the quota I had."
+
+## G4 - Frameworks allowed: LangGraph (D49)
+- **Chosen:** the best tool per task; each slice plan names what the framework hides.
+- **Given up:** the "I wrote the agent loop myself" story.
+- **Interview:** "I used LangGraph for state, checkpoints and human interrupts, and I can show you what it does underneath."
+
+## G5 - Real backend, Phoenix tracing (D50)
+- **Chosen:** a real service, not a replay-only site; Arize Phoenix self-hosted instead of Langfuse.
+- **Given up:** Temporal and Cloud Run (not free without a card); the zero-risk static demo as the only front end.
+- **Interview:** "I traced it with Arize Phoenix because that's what your users run."
+
+## G6 - The headline: where the human sits (D51)
+- **Chosen:** one agent, 4 review setups: no human / review every write action / review only money actions
+  (cancel, certificate) / an AI reviewer that calls a human when unsure. Per setup: pass^4 and human load.
+  In the eval the human is an ideal reviewer built from tau2's gold actions (43 of 50 tasks have them).
+  Airline only, k=4; the pilot may cut k or a setup.
+- **Given up:** retail and telecom; a rules-as-code headline.
+- **Risk:** the setups may differ little; the pilot shows it before the UI is built.
+- **Interview:** "Reviewing only money actions kept most of the gain at a fraction of the clicks" (real numbers after the run).
+
+## G7 - Told as a forward-deployed engagement (D52)
+- **Chosen:** discovery doc, MCP integration, trace review with a failure taxonomy and one measured fix,
+  runbook, one-page deployment report, live ops dashboard.
+- **Interview:** "I treated the benchmark like a customer: discovery, integration, traces, a fix I measured, and a report their ops lead could act on."
+
+## G8 - Live stack (D53)
+- **Chosen:** FastAPI + LangGraph in Docker on Render free; Next.js + Tailwind on Vercel; Supabase for
+  LangGraph checkpoints, the approvals inbox (Realtime), results tables, RLS; airline tools behind a FastMCP
+  server in the live app; the eval runs the same graph inside tau2's runner. Cap hit or model down: a recorded
+  replay with a note, never an error.
+- **Given up:** Cloud Run, Temporal, HF Spaces, a static-only site.
+- **Interview:** "An approval can wait hours and survive a restart, because the paused conversation is a checkpoint in Postgres, not a thread in memory."
+
+## G9 - Build fast, learn later in "Ground Zero" (D54)
+- **Chosen:** during builds only the slice plan, DECISIONS, ARCHITECTURE and GLOSSARY are written; the
+  walkthrough, predict-and-break and quiz move to a full interview system after shipping.
+- **Given up:** understanding each slice the day it is built.
+- **Interview:** "I built first and then drilled myself on every layer, from tokens up to why each choice beat the alternative."
+
+## G10 - Name, metrics, UI (D55)
+- **Chosen:** name Gatekeeper. Metrics: pass^1, pass^4 (headline), human load, mistakes stopped, mistakes let
+  through, escalation rate, tool accuracy, cost and time per conversation. 5 pages: Home (4-setup chart), Live
+  chat + approvals inbox, Trace replay, Results, Deployment report. Calm and premium; amber means "a human is needed".
+- **Interview:** "Amber on the page always means one thing: a human is needed."
+
+## G11 - Setup choices (14 Dec 2026)
+- tau2 is pinned to one git commit (d922290, 7 Dec 2026) so tasks and scorer never shift mid-project.
+  It needs Python >=3.12,<3.14, so the project does too.
+- tau2 installed from git ships no data: its airline data (MIT) is copied into `data/tau2/` and
+  `gatekeeper/__init__.py` points `TAU2_DATA_DIR` there.
+- The cache key includes the trial number: pass^4 needs 4 real answers, not 1 answer replayed 4 times.
+- **Interview:** "I pinned the benchmark to a commit, so my number and the leaderboard's mean the same thing."
+
+## G12 - Pilot models after Cerebras fell out (14 Dec 2026)
+- **Chosen:** agent candidates Gemini 3.5 Flash-Lite (new free AI Studio project) and Groq gpt-oss-120b; customer
+  simulator NVIDIA NIM `nemotron-3.5-lightning-30b-a3b` (Gemma 4 on AI Studio as fallback). Separate providers
+  give the agent and the simulator separate quotas; one simulator for every setup keeps the comparison fair.
+- **Given up:** Cerebras (needs a card) and its 1M tokens/day.
+- **Interview:** "I split the agent and the simulated customer across two free providers so neither starved the other's quota."
+
+## G13 - Split and region (14 Dec 2026)
+- **Chosen:** tau2's own airline split as is: 30 practice (train), 20 test. Supabase stays in Tokyo.
+- **Given up:** the ~20/30 split first sketched in D51 (not comparable with others); a Mumbai database (only live-app latency).
+- **Interview:** "I used the benchmark's official split, so my test number means what everyone else's does."

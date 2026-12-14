@@ -1,0 +1,23 @@
+# Secrets
+.env
+
+# Local data: model cache and call log, tau2 run outputs (data/tau2 is the committed copy of tau2's airline data)
+data/cache/
+data/simulations/
+*.db
+*.sqlite
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Front end
+node_modules/
+.next/
+
+# Private session state
+.claude/
+.mypy_cache/
+.ruff_cache/

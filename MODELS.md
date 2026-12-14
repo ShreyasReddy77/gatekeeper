@@ -1,0 +1,26 @@
+# Models
+
+All free tiers; spend is zero (D47). Every call goes through `src/gatekeeper/llm.py`, which pins exact model
+names and refuses any model with a price (budget cap $0). **The pilot (D48) decides the model**: 3 airline
+tasks per model, measuring calls, tokens, errors and score per task. Nothing below is final until then.
+
+| Model | Provider | Free limits | Tool calling | Where from |
+|---|---|---|---|---|
+| `nvidia/nemotron-3.5-lightning-30b-a3b` | NVIDIA NIM (build.nvidia.com) | 40 req/min; daily cap and token limit not shown | Unverified | Customer simulator candidate. Key OK 14 Dec 2026: "ready" cost 23 in / 140 out tokens, so it likely reasons before answering (slower, more tokens) |
+| `gemini-3.5-flash-lite` | Google AI Studio, `gatekeeper` project, Free tier | 15 req/min, 250,000 tokens/min, **500 req/day** | Unverified here | AI Studio Rate limit page, 14 Dec 2026 (his screenshot). Gemma 4 26B/31B on the paid project showed 30 RPM / 16K TPM / 14.4K RPD; free-tier Gemma numbers not seen |
+| `openai/gpt-oss-120b` | Groq, free plan | 30 req/min, 1,000 req/day, 8,000 tokens/min, 200,000 tokens/day | Unverified | Groq limits as seen on Insider, Dec 2026 |
+| `qwen/qwen3.8-27b` | Groq, free plan | Same as above | Unverified | Insider's MODELS.md; Groq marks it "preview"; not wired |
+
+Cerebras was dropped: it needs a card (NOTES.md, 14 Dec). Other ids this NIM key can use include
+`moonshotai/kimi-k3.1-pro`, `z-ai/glm-5.3-flash`, `minimaxai/minimax-m3.1-flash`, `google/gemma-3-12b-it`;
+the AI Studio key also has `gemma-4-26b-a4b-it` and `gemma-4-31b-it` (fallback simulator). Listed 14 Dec 2026.
+
+## Notes
+
+- `llm.py` pacing uses the per-minute numbers above (`RATE_LIMITS`); the pilot checks them against real 429s.
+- Daily quotas stop a run (`DailyQuotaUsed`); the same command re-run later replays from the cache.
+- pass^4 needs 4 real answers per request, so the cache key holds the trial number (0-3).
+- The full eval must fit in 2 days of free quota or it is cut before more code is written (D48).
+- Groq's 200,000 tokens/day is the tightest known limit: one airline conversation is many calls with the
+  policy (~8k characters) and 14 tool definitions in every prompt.
+- Gemini's free tier may use prompts to improve Google's products; only public tau2 data is sent.
