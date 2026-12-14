@@ -103,7 +103,10 @@ Recorded in NOTES, MODELS (kimi row), G14 update. Uncommitted: llm.py (kimi + NI
 ANSWERED 14 Dec ~20:05: YES, agent = kimi (G14 updated, MODELS updated). He asked if a different demo model hurts
 quality: answered yes (numbers would be kimi's, demo another model's); rec: demo runs kimi via a paid commercial
 API (Sarvam lists Kimi K3.1 Pro, price unverified, check at #7, ask before spend); fallback another model measured
-on the same practice tasks, labelled. Committed on ticket-2-pilot-gate. NEXT: he pushes/merges, closes #2; then #3.
+on the same practice tasks, labelled. He AGREED: demo = same kimi via paid API (G14). #2 DONE: PR #12 merged
+14 Dec 20:00, issue closed, local main pulled. He lets Claude push/merge/close without asking (memory).
+NEXT: ticket #3 (plan first: learn/plans/slice-02.md). First: wire tau2's trial number into bridge.ask (E4)
+before any k>1 run; reviewer != agent model (cheapest_reviewer); agent = kimi.
 (old) OPEN QUESTION asked 14 Dec ~20:00, word for word: "Switch the agent from Gemini Flash-Lite to kimi-k3.1-pro?"
   Rec: YES for the eval (2/3 vs 0/3 matters more than time; ~30-50 h wall time runs unattended, resumable,
   Rs 0, no daily cap). Live demo (#7/#8) needs a different model (NIM terms). Also: reviewer must not be the agent

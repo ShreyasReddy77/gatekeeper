@@ -106,9 +106,8 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   terms allow evaluation only, so the live demo needs another model.
 - **Chosen (his call, 14 Dec):** agent kimi-k3.1-pro on NIM for the eval, replacing Gemini Flash-Lite. Gemini
   stays available as an AI reviewer candidate; the reviewer must not be the agent's own model (fix in #3/#4).
-  Live demo (#7): the same kimi model through a paid commercial API (Sarvam lists Kimi K3.1 Pro; price
-  unverified) so the demo matches the measured numbers; fallback a different model measured on the same practice
-  tasks and labelled on the page. Any spend is asked first.
+  Live demo (#7, agreed 14 Dec): the same kimi model through a paid commercial API (Sarvam lists Kimi K3.1 Pro;
+  price unverified) so the demo's quality matches the measured numbers. Any spend is asked first.
 - **Given up:** calendar time (~30-50 h of unattended running instead of ~4 days of quota waits, about the same).
 - **Interview:** "The pilot said my plan needed four days of free quota, not two, so I made the run resumable
   and spent calendar time instead of cutting the test set in half. Then a slower but stronger free model solved
