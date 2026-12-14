@@ -83,6 +83,8 @@ def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup
         model_calls=len(calls),
         cached_calls=sum(m.raw_data["cached"] for m in calls),
         cost_usd=cost_usd(agent_model, *agent_tokens) + cost_usd(SIMULATOR, *simulator_tokens),
+        # shortcut: a run resumed after a quota stop times the replayed part at cache speed, so its seconds are
+        # too low; take the time from a run that never stopped, or sum llm_calls.latency_ms if one must count.
         seconds=simulation.duration,
     )
 

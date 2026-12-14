@@ -1,6 +1,6 @@
 # Architecture
 
-Planned shape (14 Dec 2026, setup only; built so far: `llm.py`, `bridge.py`, `pilot.py` and the tau2 data).
+Planned shape (14 Dec 2026, setup only; built so far: `llm.py`, `bridge.py`, `pilot.py`, `agent.py`, `eval.py`, `metrics.py` and the tau2 data).
 
 ```mermaid
 flowchart LR
@@ -43,4 +43,11 @@ flowchart LR
   thought signature).
 - **pilot.py (built, ticket #2):** runs 3 practice tasks per candidate model, reports calls, tokens, retries and
   tool-call reliability, and projects the full eval against each provider's daily quota (G14).
+- **agent.py (built, ticket #3):** the agent graph, `propose -> review`, run once per agent turn inside
+  `GatewayAgent`. `propose` asks the model; `review` lets the setup decide each proposed action (under "no human"
+  every action runs). Proposed actions and reviews are saved on the message for the records (G15).
+- **eval.py (built, ticket #3):** runs tasks x k trials under one setup through tau2's runner and scorer and
+  writes one trial record per conversation to `data/runs/<run>.jsonl` (never overwritten).
+- **metrics.py (built, ticket #3):** a pure function from trial records to pass^1, pass^k, tool accuracy, tokens,
+  cost and time per conversation; re-runnable offline on any records file.
 - **Phoenix:** traces of every step, for the trace review (G7).

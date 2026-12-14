@@ -19,14 +19,16 @@ He ran `/mattpocock-skills:implement` on #3 (= ok to plan slice-02). Branch `tic
 - `.github/workflows/ci.yml`: ruff, format, mypy, pytest on push (not yet seen running on GitHub).
 
 ## Next step (in order)
-1. Real acceptance run (background, log to session scratchpad):
+1. STARTED 14 Dec (session fe8cac39), log: %TEMP%/claude/C--Gatekeeper/fe8cac39-6b10-426a-bebd-23e6ef9f8e28/scratchpad/no-human-practice.log
+   Real acceptance run (background, log to session scratchpad):
    `uv run python -m gatekeeper.eval --run no-human-practice --setup "no human" --split train --tasks 12 15 17 -k 3`
    (~1.5-2 h kimi). Then re-run with `--run no-human-practice-rerun`: must print "model calls made: 0".
    Then offline: `uv run python -m gatekeeper.metrics data/runs/no-human-practice.jsonl`.
-2. Docs: DECISIONS (G15: graph inside GatewayAgent, seed as trial, JSONL records, tau2 pass^k, tool accuracy =
+2. DONE 14 Dec (uncommitted; MODELS waits for the run's numbers). Docs: DECISIONS (G15: graph inside GatewayAgent, seed as trial, JSONL records, tau2 pass^k, tool accuracy =
   share of actions run without tool error), ARCHITECTURE (agent graph, eval, metrics), GLOSSARY (trial record,
   tool accuracy, seed, state/node/edge), NOTES (pilot cache keys changed: pilot re-run makes fresh calls), MODELS.
-3. Commit, `mattpocock-skills:code-review` since 6b7d8a6, commit fixes, push, PR, merge, close #3 (memory: allowed).
+3. Code review DONE + fixes committed (metrics([]) error, resume-time shortcut, glossary example; kimi NIM tool
+   ids checked unique, no fix). Left: MODELS after the run, commit fixes, push, PR, merge, close #3 (memory: allowed).
    Ticket report per CODING_STANDARDS O.
 
 ## Read on resume

@@ -75,3 +75,5 @@ if quota is short, cut k to 3 before cutting a setup.
   AI reviewer (cheapest_reviewer counts the agent model too).
 - Tool-call reliability counts a tool's own refusal ("reservation not found") as a failure too, so 95% is a lower
   bound on valid calls, not the exact share.
+- Ticket #3 (14 Dec): the cache key now holds tau2's per-trial seed instead of a fixed trial 0, so every pilot
+  conversation cached before #3 misses the cache: re-running the pilot makes fresh calls again.

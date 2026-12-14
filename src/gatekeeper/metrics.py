@@ -56,6 +56,8 @@ class Metrics(BaseModel):
 def metrics(records: list[TrialRecord]) -> Metrics:
     """pass^k is tau2's (and the leaderboard's): per task C(successes, k) / C(trials, k), averaged over tasks, with
     k = the fewest trials any task has. With k trials per task it counts only tasks correct in all k."""
+    if not records:
+        raise ValueError("no trial records: nothing to measure")
     successes: dict[str, list[bool]] = defaultdict(list)
     for record in records:
         # An unfinished conversation (reward None) counts as a failure, not as missing.
