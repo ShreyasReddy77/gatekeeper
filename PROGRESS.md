@@ -1,6 +1,38 @@
 # Progress
 
-## Chunk: Ticket #2 pilot gate (14 Dec 2026)
+## Chunk: Ticket #3 agent graph + eval, no human (14 Dec 2026)
+
+He ran `/mattpocock-skills:implement` on #3 (= ok to plan slice-02). Branch `ticket-3-agent-eval`, code COMMITTED.
+### Built (ruff, format, mypy strict OK; pytest 18 passed)
+- `agent.py` (new): LangGraph graph propose -> review; `ReviewSetup = Literal["no human"]`, `Decision`, `Reviewer`
+  Protocol, `Review`, `needs_review` (H4, always False now), `build_agent_graph`, `GatewayAgent` + factory moved here
+  from bridge (setup comes via `llm_args_agent={"review_setup": ...}`; trial = `llm_args["seed"]`, set by tau2's
+  set_seed). raw_data gets "proposed" and "reviews". shortcut: stopped action dropped without tool result (H2, #4).
+  mypy: `type: ignore[call-overload]` on add_node (LangGraph's TypedDict protocol vs mypy).
+- `bridge.py`: `ask(..., trial)`; GatewayUser passes seed too. `eval.py` (new): `run_trials` (moved from pilot's
+  run_practice_tasks), `trial_record`, `main` (--run --setup --split --tasks -k; refuses existing data/runs/<run>.jsonl).
+  `metrics.py` (new): `TrialRecord`, `Metrics`, `metrics()` (tau2's pass_hat_k/is_successful), `read_records`,
+  `print_metrics`, offline `python -m gatekeeper.metrics data/runs/X.jsonl`.
+- `pilot.py`: uses eval.run_trials; reviewer never the agent; choose_agent keeps only plans that fit (decide().go).
+- tests: test_agent.py (2, scripted provider, real tau2 task 12), test_metrics.py, 2 new in test_pilot, conftest.py
+  (import gatekeeper first: TAU2_DATA_DIR). Verified: trial test fails with trial=0; pilot tests fail without fixes.
+- `.github/workflows/ci.yml`: ruff, format, mypy, pytest on push (not yet seen running on GitHub).
+
+## Next step (in order)
+1. Real acceptance run (background, log to session scratchpad):
+   `uv run python -m gatekeeper.eval --run no-human-practice --setup "no human" --split train --tasks 12 15 17 -k 3`
+   (~1.5-2 h kimi). Then re-run with `--run no-human-practice-rerun`: must print "model calls made: 0".
+   Then offline: `uv run python -m gatekeeper.metrics data/runs/no-human-practice.jsonl`.
+2. Docs: DECISIONS (G15: graph inside GatewayAgent, seed as trial, JSONL records, tau2 pass^k, tool accuracy =
+  share of actions run without tool error), ARCHITECTURE (agent graph, eval, metrics), GLOSSARY (trial record,
+  tool accuracy, seed, state/node/edge), NOTES (pilot cache keys changed: pilot re-run makes fresh calls), MODELS.
+3. Commit, `mattpocock-skills:code-review` since 6b7d8a6, commit fixes, push, PR, merge, close #3 (memory: allowed).
+   Ticket report per CODING_STANDARDS O.
+
+## Read on resume
+- PROGRESS.md (top), learn/plans/slice-02.md, src/gatekeeper/agent.py, eval.py, metrics.py, CODING_STANDARDS.md (E, O)
+
+## Previous chunk: Ticket #2 pilot gate (14 Dec 2026, DONE)
 
 Plan `learn/plans/slice-01.md` APPROVED 14 Dec (`ok, recommended for both`: drop "review every write action"
 first; project conservatively, shared-prefix saving shown apart, not counted).
@@ -105,7 +137,10 @@ quality: answered yes (numbers would be kimi's, demo another model's); rec: demo
 API (Sarvam lists Kimi K3.1 Pro, price unverified, check at #7, ask before spend); fallback another model measured
 on the same practice tasks, labelled. He AGREED: demo = same kimi via paid API (G14). #2 DONE: PR #12 merged
 14 Dec 20:00, issue closed, local main pulled. He lets Claude push/merge/close without asking (memory).
-NEXT: ticket #3 (plan first: learn/plans/slice-02.md). First: wire tau2's trial number into bridge.ask (E4)
+#3 PLAN WRITTEN: learn/plans/slice-02.md, shown 14 Dec ~20:10, WAITING for his `ok`. Key facts found: tau2 calls
+agent.set_seed(seed) per trial (orchestrator.py:543; seeds from config.seed, batch.py:898) -> use seed as cache
+"trial". On ok: build bridge seed, graph (propose->review), eval.py, records JSONL data/runs/, metrics, CI.
+(old) NEXT: ticket #3 (plan first: learn/plans/slice-02.md). First: wire tau2's trial number into bridge.ask (E4)
 before any k>1 run; reviewer != agent model (cheapest_reviewer); agent = kimi.
 (old) OPEN QUESTION asked 14 Dec ~20:00, word for word: "Switch the agent from Gemini Flash-Lite to kimi-k3.1-pro?"
   Rec: YES for the eval (2/3 vs 0/3 matters more than time; ~30-50 h wall time runs unattended, resumable,
@@ -146,13 +181,6 @@ bridge.py, E4) BEFORE any k>1 run; raise the 0/3 baseline (G14 risk); pilot kimi
 1. Resolved 14 Dec: Gemini key replaced with one from the free `gatekeeper` project; check 5 OK.
 2. NIM limits: not shown on build.nvidia.com. Keep 40 req/min (NOTES) and let the pilot's 429s tell us.
 Answered 14 Dec: G1-G12 ok; tau2 split as is; Supabase stays Tokyo (G13).
-
-## Read on resume
-- docs/research/free-strong-models.md (if written)
-- PROGRESS.md
-- learn/plans/slice-01.md
-- learn/DECISIONS.md
-- MODELS.md
 
 ## Setup chunk history (done)
 His workflow (Matt Pocock's): grill (done, D46-D55) -> he runs `/to-spec` -> `/to-tickets` -> implement ticket

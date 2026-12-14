@@ -1,0 +1,118 @@
+"""Runs tasks x k trials under one review setup through tau2's runner and scorer, saves one trial record per
+conversation and prints the metrics:
+
+    uv run python -m gatekeeper.eval --run no-human-practice --setup "no human" --split train --tasks 12 15 17 -k 3
+
+A daily quota stops the run with a message; the same command run again replays the done calls from the cache and
+continues. Records go to data/runs/<run>.jsonl once the whole run has finished, and an existing file is never
+overwritten (V8).
+"""
+
+import argparse
+from pathlib import Path
+from typing import get_args
+
+from tau2 import TextRunConfig
+from tau2.data_model.message import AssistantMessage, ToolMessage, UserMessage
+from tau2.data_model.simulation import SimulationRun
+from tau2.runner import get_tasks, run_tasks
+
+from gatekeeper.agent import AGENT_NAME, Review, ReviewSetup
+from gatekeeper.bridge import USER_NAME, RunPaused
+from gatekeeper.llm import cost_usd
+from gatekeeper.metrics import TrialRecord, metrics, print_metrics
+
+AGENT = "moonshotai/kimi-k3.1-pro"  # G14: 2 of 3 practice tasks in the pilot, no daily cap.
+SIMULATOR = "nvidia/nemotron-3.5-lightning-30b-a3b"
+RUNS_DIR = Path(__file__).resolve().parents[2] / "data" / "runs"
+
+
+def run_trials(agent_model: str, setup: ReviewSetup, split: str, task_ids: list[str], k: int) -> list[SimulationRun]:
+    """k trials of each task, run and scored by tau2, with every model call going through the gateway."""
+    config = TextRunConfig(
+        domain="airline",
+        task_split_name=split,
+        task_ids=task_ids,
+        agent=AGENT_NAME,
+        llm_agent=agent_model,
+        llm_args_agent={"review_setup": setup},
+        user=USER_NAME,
+        llm_user=SIMULATOR,
+        num_trials=k,
+        max_concurrency=1,  # One conversation at a time keeps the per-minute pacing simple.
+        max_retries=0,  # A retried conversation spends quota silently; a failure is reported instead.
+    )
+    tasks = get_tasks("airline", task_split_name=split, task_ids=task_ids)
+    results = run_tasks(config, tasks, console_display=False)
+    return sorted(results.simulations, key=lambda simulation: (int(simulation.task_id), simulation.trial))
+
+
+def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup) -> TrialRecord:
+    # Only messages made by bridge.ask carry raw_data with "cached": tau2's fixed greeting is not a model call, and
+    # tool results have no raw_data at all.
+    calls = [
+        m
+        for m in simulation.messages
+        if isinstance(m, AssistantMessage | UserMessage) and isinstance(m.raw_data, dict) and "cached" in m.raw_data
+    ]
+    agent = [m for m in calls if isinstance(m, AssistantMessage)]
+    simulator = [m for m in calls if isinstance(m, UserMessage)]
+    tool_error = {m.id: m.error for m in simulation.messages if isinstance(m, ToolMessage)}
+    actions = [action for m in agent for action in m.tool_calls or []]
+    agent_tokens = [sum(m.usage[key] for m in agent) for key in ("prompt_tokens", "completion_tokens")]
+    simulator_tokens = [sum(m.usage[key] for m in simulator) for key in ("prompt_tokens", "completion_tokens")]
+    return TrialRecord(
+        task_id=simulation.task_id,
+        trial=simulation.trial,
+        seed=simulation.seed,
+        setup=setup,
+        agent_model=agent_model,
+        simulator_model=SIMULATOR,
+        actions_proposed=[action for m in agent for action in m.raw_data["proposed"]],
+        reviews=[Review.model_validate(review) for m in agent for review in m.raw_data["reviews"]],
+        # An action with no tool result never ran: the conversation stopped first.
+        actions_run=[action for action in actions if action.id in tool_error],
+        tool_errors=sum(tool_error.get(action.id) is True for action in actions),
+        reward=simulation.reward_info.reward if simulation.reward_info else None,
+        termination=simulation.termination_reason.value,
+        error=(simulation.info or {}).get("error_type"),
+        agent_input_tokens=agent_tokens[0],
+        agent_output_tokens=agent_tokens[1],
+        simulator_input_tokens=simulator_tokens[0],
+        simulator_output_tokens=simulator_tokens[1],
+        model_calls=len(calls),
+        cached_calls=sum(m.raw_data["cached"] for m in calls),
+        cost_usd=cost_usd(agent_model, *agent_tokens) + cost_usd(SIMULATOR, *simulator_tokens),
+        seconds=simulation.duration,
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--run", required=True, help="name of the records file in data/runs/")
+    parser.add_argument("--setup", required=True, choices=get_args(ReviewSetup))
+    parser.add_argument("--split", required=True, choices=["train", "test"])  # E1: never a default.
+    parser.add_argument("--tasks", required=True, nargs="+")
+    parser.add_argument("-k", type=int, required=True)
+    args = parser.parse_args()
+
+    path = RUNS_DIR / f"{args.run}.jsonl"
+    if path.exists():
+        raise SystemExit(f"{path} exists; measured records are never overwritten (V8). Pick another --run name.")
+    try:
+        simulations = run_trials(AGENT, args.setup, args.split, args.tasks, args.k)
+    except RunPaused as error:
+        print(error)
+        raise SystemExit(1) from error
+    records = [trial_record(simulation, AGENT, args.setup) for simulation in simulations]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8", newline="\n") as file:
+        file.writelines(record.model_dump_json() + "\n" for record in records)
+
+    print_metrics(metrics(records))
+    made = sum(record.model_calls - record.cached_calls for record in records)
+    print(f"model calls made: {made} (the rest replayed from the cache); records: {path}")
+
+
+if __name__ == "__main__":
+    main()

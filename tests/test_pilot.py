@@ -9,12 +9,14 @@ from tau2.data_model.simulation import SimulationRun, TerminationReason
 
 from gatekeeper import bridge, llm
 from gatekeeper.bridge import UNPARSED, RunPaused, provider_messages, tau2_tool_call
+from gatekeeper.eval import run_trials
 from gatekeeper.llm import DailyQuotaUsed, Gateway, Messages, ProviderReply, Tools
 from gatekeeper.llm import ToolCall as GatewayToolCall
-from gatekeeper.pilot import ConversationCost, decide, run_practice_tasks, task_report
+from gatekeeper.pilot import ConversationCost, TaskReport, choose_agent, decide, task_report
 
 GEMINI = "gemini-3.5-flash-lite"
 GROQ = "openai/gpt-oss-120b"
+KIMI = "moonshotai/kimi-k3.1-pro"
 
 
 class QuotaUsedProvider:
@@ -39,7 +41,7 @@ def test_daily_quota_stops_the_whole_tau2_run(tmp_path: Path, monkeypatch: pytes
     monkeypatch.setattr(llm, "_default_gateway", Gateway(tmp_path / "test.db", provider, sleep=no_wait))
 
     with pytest.raises(RunPaused, match="daily quota is used up"):
-        run_practice_tasks(GEMINI, split="train", task_ids=["12", "15"])
+        run_trials(GEMINI, "no human", split="train", task_ids=["12", "15"], k=1)
 
     # tau2 retries a failed conversation and moves on to the next task; a quota stop must do neither.
     assert provider.calls == 1
@@ -73,6 +75,42 @@ def test_projection_goes_cuts_k_then_drops_a_setup() -> None:
 
     # 180 x 6 = 1,080 calls: even the smallest plan is over, so no go.
     assert decide(GEMINI, cost(6), candidates=[GEMINI, GROQ]).go is False
+
+
+def test_the_ai_reviewer_is_never_the_agent_model() -> None:
+    # kimi's NIM quota has no published cap, so as its own reviewer it would need 0 days and win on days alone.
+    assert decide(KIMI, cost(3), candidates=[GEMINI, KIMI]).reviewer == GEMINI
+
+
+def report(model: str, reward: float) -> TaskReport:
+    """One finished pilot conversation with 10 agent calls, reliable tool calls and no write action."""
+    return TaskReport(
+        agent_model=model,
+        task_id="12",
+        reward=reward,
+        termination="user_stop",
+        wall_seconds=60.0,
+        agent_calls=10,
+        agent_input_tokens=1_000,
+        agent_output_tokens=100,
+        simulator_calls=5,
+        simulator_input_tokens=500,
+        simulator_output_tokens=50,
+        cached_calls=0,
+        rate_limit_retries=0,
+        overloaded_retries=0,
+        malformed_tool_calls=0,
+        tool_call_turns=1,
+        tool_call_turns_ok=1,
+        write_actions=0,
+        error=None,
+    )
+
+
+def test_the_chosen_agent_is_the_best_scorer_whose_plan_fits_the_quota_days() -> None:
+    # Groq scores higher, but 10 agent calls x 180+ conversations is weeks of its 100 requests/day.
+    reports = {GROQ: [report(GROQ, 1.0), report(GROQ, 1.0)], KIMI: [report(KIMI, 1.0), report(KIMI, 0.0)]}
+    assert choose_agent(reports) == KIMI
 
 
 def test_messages_sent_to_providers_carry_no_nulls() -> None:
