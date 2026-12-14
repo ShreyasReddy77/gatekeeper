@@ -115,6 +115,15 @@ def test_a_rate_limit_then_success_gives_one_answer_after_a_retry(tmp_path: Path
     assert result.retries == ["RateLimited"]
 
 
+def test_a_nim_rate_limit_waits_longer_before_its_retry(tmp_path: Path) -> None:
+    waits: list[float] = []
+    gateway = Gateway(db_path=tmp_path / "test.db", provider=RateLimitedOnce(), sleep=waits.append)
+
+    gateway.complete("moonshotai/kimi-k3.1-pro", HELLO)
+
+    assert waits == [15.0]
+
+
 def test_a_429_that_names_a_daily_quota_stops_at_once_with_its_own_error(tmp_path: Path) -> None:
     def create(**request: Any) -> Any:
         response = httpx2.Response(429, request=httpx2.Request("POST", "https://example.com"))

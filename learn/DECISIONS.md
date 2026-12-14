@@ -99,5 +99,17 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   not 1,000 (Groq's rate-limit page). Groq's task 15 finished on the re-run and scored 1: Groq 1 of 3, 95%. As the
   agent Groq would need 49 days of quota, so the choice stays Gemini (4.08 days). As AI reviewer Groq needs 0.62
   days at k=3. Tool-call reliability counts tool refusals as failures: a lower bound.
+- **Update, runs 7-9 (kimi-k3.1-pro on NIM, piloted at his request):** 2 of 3 solved (Gemini 0, Groq 1), 100%
+  reliable tool calls. No daily cap, but slow and often busy: 48.8 s per call, 429/503 retries on about half the
+  calls (NIM backoff raised to 15-120 s). Cost is wall time, not quota: k=3, 3 setups = 180 conversations x 11.3
+  agent calls ~ 2,000 calls ~ 30 h at 49 s/call (~50 h at run 9's 85 s), before the AI reviewer's calls. NIM trial
+  terms allow evaluation only, so the live demo needs another model.
+- **Chosen (his call, 14 Dec):** agent kimi-k3.1-pro on NIM for the eval, replacing Gemini Flash-Lite. Gemini
+  stays available as an AI reviewer candidate; the reviewer must not be the agent's own model (fix in #3/#4).
+  Live demo (#7): the same kimi model through a paid commercial API (Sarvam lists Kimi K3.1 Pro; price
+  unverified) so the demo matches the measured numbers; fallback a different model measured on the same practice
+  tasks and labelled on the page. Any spend is asked first.
+- **Given up:** calendar time (~30-50 h of unattended running instead of ~4 days of quota waits, about the same).
 - **Interview:** "The pilot said my plan needed four days of free quota, not two, so I made the run resumable
-  and spent calendar time instead of cutting the test set in half."
+  and spent calendar time instead of cutting the test set in half. Then a slower but stronger free model solved
+  2 of 3 practice tasks to Flash-Lite's 0, so I traded speed for a baseline worth reviewing."

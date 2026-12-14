@@ -85,7 +85,33 @@ Code review DONE and fixes COMMITTED (14 Dec, 2nd commit on ticket-2-pilot-gate;
 limit is 100 req/day (fetched). Run 6 (cached): Groq task 15 now scored 1 -> Groq 1/3, 95%; Gemini unchanged 4.08
 days; G14 choice stays Gemini. Ticket report given. Left open for him: `choose_agent` ranks score before days, so it
 printed Groq (49 days) as agent; fix in #3 or accept? (Rec: fix in #3: only candidates whose plan fits ~5 days.)
-NEXT: he merges/pushes and closes #2. Then ticket #3: wire tau2's trial number into bridge.ask (shortcut in
+14 Dec, he objected: kimi pilot was promised and skipped. NOW RUNNING: kimi-k3.1-pro (NIM id
+`moonshotai/kimi-k3.1-pro`) added to llm.py + pilot.CANDIDATES; `uv run python -m gatekeeper.pilot` in background,
+log scratchpad/pilot-run7-kimi.log (Gemini/Groq replay from cache). Then: record result (NOTES, MODELS, G14), commit.
+RUN 7 (19:03-19:24 IST): kimi task 12 score 0 (600s), task 15 **score 1**, task 17 stopped: 429 after 5 tries.
+kimi: 27 calls, avg 43.6 s/call, 11 of 27 needed a 429 retry (NIM gives kimi far less than 40 req/min; nemotron
+had 0 retries). RUN 8 = resume started 19:25 (log scratchpad/pilot-run8-kimi-resume.log, in background): tasks 12/15
+replay free, task 17 continues. If 429 again: wait a few min and re-run; consider longer backoff for NIM.
+RUN 8 RESULT (19:2x): 12 and 15 replayed from cache, task 17 hit 429 again after 5 tries (backoff only ~30 s total).
+NEXT on resume: re-run once NIM cools down (10+ min); if still 429, raise the backoff for NIM in llm.py (longer
+waits, not more calls), then re-run.
+14 Dec 19:45: kimi log showed 429s at only ~1-2 sequential req/min -> NIM "busy", pacing can't help. DONE: llm.py
+`NIM_FIRST_WAIT_SECONDS = 15` (NIM backoff 15/30/60/120 s) + test (13 passed, ruff/mypy OK, uncommitted).
+RUN 9 started ~19:46 in background, log: session scratchpad pilot-run9.log (session d1af5aff...).
+RUN 9 DONE (19:55): kimi task 17 score 1 (2x429, 6x503, 531 s) -> kimi 2/3, 100% tool calls, 48.8 s/call avg.
+Recorded in NOTES, MODELS (kimi row), G14 update. Uncommitted: llm.py (kimi + NIM backoff), pilot.py, test, docs.
+ANSWERED 14 Dec ~20:05: YES, agent = kimi (G14 updated, MODELS updated). He asked if a different demo model hurts
+quality: answered yes (numbers would be kimi's, demo another model's); rec: demo runs kimi via a paid commercial
+API (Sarvam lists Kimi K3.1 Pro, price unverified, check at #7, ask before spend); fallback another model measured
+on the same practice tasks, labelled. Committed on ticket-2-pilot-gate. NEXT: he pushes/merges, closes #2; then #3.
+(old) OPEN QUESTION asked 14 Dec ~20:00, word for word: "Switch the agent from Gemini Flash-Lite to kimi-k3.1-pro?"
+  Rec: YES for the eval (2/3 vs 0/3 matters more than time; ~30-50 h wall time runs unattended, resumable,
+  Rs 0, no daily cap). Live demo (#7/#8) needs a different model (NIM terms). Also: reviewer must not be the agent
+  model itself -> fix cheapest_reviewer in #3/#4. Then commit, he pushes/merges, close #2.
+(old) After run 9: read its printed table, record in NOTES/MODELS/G14 (kimi limits: real 429s, ~1-2 req/min sustained),
+ask him: switch the agent to kimi? (wall time, not quota, is its cost: ~2,000 calls x ~45-60 s = ~30+ hours).
+kimi/NIM terms: eval only, not the live demo (research s4.2). Code change uncommitted: kimi in llm.py + CANDIDATES.
+THEN: he merges/pushes and closes #2. Then ticket #3: wire tau2's trial number into bridge.ask (shortcut in
 bridge.py, E4) BEFORE any k>1 run; raise the 0/3 baseline (G14 risk); pilot kimi-k3.1-pro on NIM (Q6).
 1. Real run: `uv run python -m gatekeeper.pilot` (background, log to scratchpad; Groq 8K TPM is slow). If a provider
    rejects tau2's message format (e.g. `tool_calls: null`, top-level `name` in tool calls), clean it in `bridge.ask`.

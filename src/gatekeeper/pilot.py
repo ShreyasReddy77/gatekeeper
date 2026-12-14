@@ -20,7 +20,7 @@ from tau2.runner import get_tasks, run_tasks
 from gatekeeper.bridge import AGENT_NAME, UNPARSED, USER_NAME, RunPaused
 from gatekeeper.llm import MODEL_PROVIDER
 
-CANDIDATES = ["gemini-3.5-flash-lite", "openai/gpt-oss-120b"]
+CANDIDATES = ["gemini-3.5-flash-lite", "openai/gpt-oss-120b", "moonshotai/kimi-k3.1-pro"]
 SIMULATOR = "nvidia/nemotron-3.5-lightning-30b-a3b"
 # The first 3 practice tasks with a write action and no "communicate" fact. Write actions are what review setups
 # gate; a communicate fact would make tau2's scorer call gpt-5.5 outside our gateway.

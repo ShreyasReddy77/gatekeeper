@@ -63,5 +63,15 @@ if quota is short, cut k to 3 before cutting a setup.
   toward its limits, a likely reason) and the task finished: **score 1**. Groq now 1 of 3 solved, 95% reliable.
   Gemini unchanged (0 of 3, 95%, 4.08 days for k=3, 3 setups). At 100 req/day, Groq as the agent needs 49 days:
   not a real option. The printed "Agent model: gpt-oss-120b" comes from `choose_agent` ranking score before days.
+- Runs 7-9 (14 Dec, 19:03-19:55): kimi-k3.1-pro on NIM as a third agent candidate (Gemini and Groq replayed
+  from the cache). Run 7: task 12 score 0, task 15 **score 1**, task 17 stopped on 429 after 5 tries. Run 8: same
+  429. The call log showed the 429s came while we sent only ~1-2 requests a minute, one at a time: NIM was busy,
+  not counting us, so pacing could not help. Fix: NIM retries wait 15/30/60/120 s instead of 2/4/8/16 s (same
+  number of tries). Run 9: task 17 finished after 2 429s and 6 503s in 531 s: **score 1**. kimi 2 of 3, 100%
+  reliable tool calls, 11.3 agent calls (74K input tokens) per conversation, 48.8 s per call on average over 36
+  calls (84.5 s in run 9, 5 of 6 calls retried). The simulator (nemotron, same NIM key) averaged 13.9 s, no 429.
+- The pilot prints "GO, nvidia 0.00 days" for kimi: NIM publishes no daily cap, so the quota projection sees no
+  cost. For NIM the real cost is wall time, which the projection does not measure. It also picked kimi as its own
+  AI reviewer (cheapest_reviewer counts the agent model too).
 - Tool-call reliability counts a tool's own refusal ("reservation not found") as a failure too, so 95% is a lower
   bound on valid calls, not the exact share.

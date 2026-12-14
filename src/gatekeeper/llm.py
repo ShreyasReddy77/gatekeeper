@@ -33,12 +33,15 @@ Tools = list[dict[str, Any]]
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "gatekeeper.db"
 MAX_ATTEMPTS = 5
 FIRST_WAIT_SECONDS = 2.0
+# NIM answered kimi with 429s at only ~1 request/min (pilot run 7): "busy", not "too fast". Wait longer, never call more.
+NIM_FIRST_WAIT_SECONDS = 15.0
 
 # Per-minute limits from MODELS.md: (requests, tokens). The pilot (D48) checks them against real 429s.
 RATE_LIMITS: dict[str, tuple[int, int]] = {
     "nvidia/nemotron-3.5-lightning-30b-a3b": (40, 1_000_000),  # NIM shows only 40 req/min; token cap unknown.
     "gemini-3.5-flash-lite": (15, 250_000),
     "openai/gpt-oss-120b": (10, 8_000),
+    "moonshotai/kimi-k3.1-pro": (40, 1_000_000),  # Same NIM 40 req/min (forum figure); token cap unknown.
 }
 # Groq: "on tokens per day (TPD)"; Gemini: "GenerateRequestsPerDayPerProjectPerModel-FreeTier".
 PER_DAY = re.compile(r"per ?day", re.IGNORECASE)
@@ -55,6 +58,7 @@ MODEL_PROVIDER = {
     "nvidia/nemotron-3.5-lightning-30b-a3b": "nvidia",  # Customer simulator candidate: its own quota.
     "gemini-3.5-flash-lite": "gemini",  # Only on a NEW free AI Studio project, never Insider's paid key (D47).
     "openai/gpt-oss-120b": "groq",
+    "moonshotai/kimi-k3.1-pro": "nvidia",  # Agent candidate: NIM trial terms allow evaluation, not the live demo.
 }
 # US dollars per million (input, output) tokens. All free tiers; a model with a price is refused by the budget cap.
 PRICES_USD_PER_MILLION = {model: (0.0, 0.0) for model in MODEL_PROVIDER}
@@ -242,8 +246,9 @@ class Gateway:
                     if attempts == MAX_ATTEMPTS:
                         raise
                     retries.append(type(error).__name__)
-                    # 2s, 4s, 8s, 16s, or longer if the provider says so.
-                    self.sleep(max(FIRST_WAIT_SECONDS * 2 ** (attempts - 1), error.retry_after or 0.0))
+                    # 2s, 4s, 8s, 16s (NIM: 15s ... 120s), or longer if the provider says so.
+                    first = NIM_FIRST_WAIT_SECONDS if MODEL_PROVIDER.get(model) == "nvidia" else FIRST_WAIT_SECONDS
+                    self.sleep(max(first * 2 ** (attempts - 1), error.retry_after or 0.0))
             if not reply.text.strip() and not reply.tool_calls:
                 raise EmptyReply(f"{model} returned no text and no tool call")
             cost = cost_usd(model, reply.input_tokens, reply.output_tokens)
