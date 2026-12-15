@@ -21,6 +21,9 @@
 ## Laptop power (15 Dec, his request)
 - Sleep on AC set to Never for long runs (was 10 min). When the project ships, restore:
   `powercfg /change standby-timeout-ac 10`.
+- Lid close on AC set to "do nothing" (15 Dec, for the final run; was hidden/default sleep). Restore when shipped:
+  `powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 1; powercfg /setactive SCHEME_CURRENT`.
+- Phoenix stopped 15 Dec (the final run does not trace). Start it again only for `eval --trace`.
 - Laptop ran low on memory once during a run (15 Dec); Phoenix server adds memory: keep other apps closed.
 
 ## Read on resume
