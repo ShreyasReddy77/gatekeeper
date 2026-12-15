@@ -153,3 +153,16 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Given up:** LangGraph interrupt + checkpointer (H6 no longer applies); a copied write-tool list; money = 5 tools.
 - **Interview:** "The gate reads the benchmark's own read/write marking, and the ideal reviewer uses the benchmark's
   own action comparison, so 'mistake' means exactly what the scorer would punish."
+
+## G18 - Communicate scoring: substring, not tau2's LLM judge (15 Dec 2026, ticket #5)
+- **Found:** train task 3 finished its conversation, then crashed in scoring: tau2's COMMUNICATE check ("did the
+  agent tell the customer X") calls a pinned OpenAI judge by default, and we have no paid key (401). 5 of 30 train
+  tasks have such a fact (3, 7, 11, 14, 23); every fact is a number ('4', '1628', '327', ...). Tasks scored before
+  this (12, 15, 17, 0, 1, 4) have none, so their results are unchanged.
+- **Options:** (a) tau2's `substring` scorer, the original tau-bench rule: free, deterministic, exact for numbers;
+  (b) point the judge at a free model through the gateway: a second model inside the score, not the pinned one
+  anyway; (c) pay OpenAI: against the zero-spend rule. **Chosen: (a)**, one config line in `eval.py` (his ok).
+- **Given up:** tau2's official leaderboard scoring (it requires the pinned semantic judge). A correct number said in
+  words ("four") would fail substring; we report scores as "tau2 airline, substring communicate scoring".
+- **Interview:** "The benchmark's scorer itself called a paid model; I switched to its original substring rule,
+  which checks numeric facts exactly and makes every score free and repeatable."

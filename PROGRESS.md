@@ -10,12 +10,21 @@
   made 0 calls: `no-human-practice-traced` (pass^1 0.556, 117 LLM spans = 117 model calls, 9 sessions) and
   `review-all-practice-traced` (0.778, 13 GUARDRAIL spans = 13 reviews).
 - Docs done so far: ARCHITECTURE (tracing.py, Phoenix), GLOSSARY (span, trace, session, OpenTelemetry/OpenInference,
-  correct action denied, failure taxonomy), commit 1f561fa. DECISIONS G18 not written yet (needs the numbers).
+  correct action denied, failure taxonomy), commit 1f561fa. DECISIONS G18 = substring communicate scoring (written); the fix's decision will be G19.
 - Sub-agent was reading the 4 failures of the first 9 (12.2, 15.2, 17.0, 17.2) and saving its report to
   `data/cache/taxonomy-first-9.md` (gitignored). If that file is missing, re-run that reading with a sub-agent on
   `data/runs/no-human-practice-traced.conversations.jsonl` (failures: reward < 1; first wrong message, failure type,
   proposed fix).
-- RUNNING (background resume loop, started ~17:40; log:
+- ~18:35 Claude Code KILLED the run + Phoenix (system low on memory). Reached: tasks 0, 1, 4 passed (reward 1);
+  task 5 was running (not saved); 7 not started. Do not restart without his ok (free memory 4.5 of 15.2 GB after).
+- Task 3 ERRORS for a scoring reason: attempt 1 = NIM 503 queue + nemotron empty reply; attempt 2 (18:07) finished
+  the conversation, then tau2's COMMUNICATE scorer called its default SEMANTIC judge (an OpenAI model via litellm)
+  -> 401 invalid key. Train tasks with communicate_info: 3 ['4'], 7 ['1628'], 11, 14, 23 (all numbers); 12/15/17/0/1
+  have none, so past scores are unaffected. ANSWERED (his yes, 18:45): eval.py now sets `communicate_scoring=
+  CommunicateScoring(scorer=SUBSTRING)` (G18, not committed yet). 30 tests pass.
+- RESTARTED ~18:50 with --trace, Phoenix up (new session; log:
+  `C:/Users/rambs/AppData/Local/Temp/claude/C--Gatekeeper/9c8e321a-ce68-440a-bbe4-99dc37905a2f/scratchpad/wider.log`,
+  resume loop up to 6 attempts, 5 min apart). Old log of the killed run:
   `C:/Users/rambs/AppData/Local/Temp/claude/C--Gatekeeper/1e6fed6c-fdfb-4429-899a-880b3ddde805/scratchpad/wider.log`): `uv run python -m gatekeeper.eval --run
   no-human-wider --setup "no human" --split train --tasks 0 1 3 4 5 7 -k 1 --trace`. If the session was cleared:
   check data/runs/no-human-wider.jsonl exists; if not, re-run that command (cache replays the done part).
@@ -27,7 +36,7 @@
    no-human-wider.conversations.jsonl the same way; merge with taxonomy-first-9.md -> NOTES (type, count, example
    trace = session id `task <id> seed <seed>`).
 2. SHOW HIM the taxonomy + proposed fix, wait for ok.
-3. Fix, after-run (same 15 conversations' tasks/k, no human), numbers to NOTES + DECISIONS G18, GLOSSARY (session,
+3. Fix, after-run (same 15 conversations' tasks/k, no human), numbers to NOTES + DECISIONS G19, GLOSSARY (session,
    span, trace, correct action denied), ARCHITECTURE. Code review (mattpocock-skills:code-review), PR, merge, close #5.
 
 ## Laptop power (15 Dec, his request)

@@ -17,6 +17,7 @@ from typing import get_args
 
 from tau2 import TextRunConfig
 from tau2.data_model.message import AssistantMessage, ToolMessage, UserMessage
+from tau2.data_model.semantic_communication import CommunicateScorer, CommunicateScoring
 from tau2.data_model.simulation import SimulationRun
 from tau2.runner import get_tasks, run_tasks
 
@@ -45,6 +46,9 @@ def run_trials(agent_model: str, setup: ReviewSetup, split: str, task_ids: list[
         num_trials=k,
         max_concurrency=1,  # One conversation at a time keeps the per-minute pacing simple.
         max_retries=0,  # A retried conversation spends quota silently; a failure is reported instead.
+        # G18: tau2's default judges communicate_info with a paid OpenAI model; every train fact is a number, which
+        # tau-bench's original substring rule checks exactly, for free and the same way every run.
+        communicate_scoring=CommunicateScoring(scorer=CommunicateScorer.SUBSTRING),
     )
     tasks = get_tasks("airline", task_split_name=split, task_ids=task_ids)
     results = run_tasks(config, tasks, console_display=False)
