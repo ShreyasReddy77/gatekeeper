@@ -13,15 +13,35 @@
 - Old data/runs/no-human-practice.jsonl no longer validates (new required fields): rebuild from cache, see step 2.
 
 ## Next step (in order)
-1. `mattpocock-skills:code-review` since 82f8619 (memory: never the built-in one); commit fixes.
-2. Background runs (log to session scratchpad), each `uv run python -m gatekeeper.eval --split train --tasks 12 15 17 -k 3`:
+1. DONE: code review since 82f8619, fixes committed 4d7e56c (26 passed): one mistake per wrong action (name+args)
+   per conversation in metrics (G17 line added); shortcut comments got upgrade triggers; plan note. Kept as is:
+   tool-call ids (kimi UUIDs, checked unique), duplicated ModelCall building, held-back mistakes (shortcut).
+   For step 3: GLOSSARY 'Human load' must change to 'human decisions per conversation' (code counts by=human).
+2. IN PROGRESS 15 Dec ~12:50: Gemini sanity check OK (denies a >24h basic cancel, approves a <24h one).
+   no-human-practice-2 DONE: 0 calls, pass^1 0.556, pass^3 0, 100% tools, 2 mistakes let through.
+   money DONE (= no human: 0 calls, no money action proposed). ai DONE: pass^1 0.444, 21 new calls, AI made 13
+   reviews, 0 escalations, approved both mistakes (15.2, 17.2), DENIED a correct flight change in 17.1 (reward 0).
+   review-all KILLED 15 Dec ~13:25 by Claude Code (low memory) at 8/9 (17.2 left); NOT restarted (needs his ok).
+   Re-run: same command, cache replays the 8 done. (old) money/ai/review-all running in ONE background loop (session 871b7b8b scratchpad run-<run>.log); if the
+   session died, re-run the missing ones (cache replays done calls).
+   Original plan: Background runs (log to session scratchpad), each `uv run python -m gatekeeper.eval --split train --tasks 12 15 17 -k 3`:
    `--run no-human-practice-2 --setup "no human"` (must print model calls made: 0), then
    `--run money-practice --setup "review only money actions"`, `--run ai-practice --setup "AI reviewer"`,
    `--run review-all-practice --setup "review every write action"`. New kimi calls only after a denial.
    First sanity-check one real Gemini review answer (prompt in agent.REVIEW_PROMPT).
-3. Docs: ARCHITECTURE (agent.py section: gate, reviewers, deny loop), GLOSSARY (human load, mistake, escalation
+3. GLOSSARY + ARCHITECTURE DONE (uncommitted, 15 Dec). Fact for NOTES: practice tasks 12/15/17 have NO money-tool
+   gold actions (12: baggages; 15: flights; 17: flights, passengers, baggages), so any money action there is a mistake.
+   Still to do after runs: NOTES (results), MODELS (Gemini reviewer calls/tokens). Original: Docs: ARCHITECTURE (agent.py section: gate, reviewers, deny loop), GLOSSARY (human load, mistake, escalation
    rate, ideal reviewer, review gate), NOTES (run results), MODELS (Gemini reviewer usage). Suggest a Friday post.
 4. Push, PR, merge, close #4 (memory: allowed). Ticket report per CODING_STANDARDS O.
+
+## #4 runs DONE 15 Dec (results in NOTES). Open, check in #5: review-all re-run made 16 new calls in 15.2 though
+its first run had finished it (cache should have replayed; E-rule 're-run costs nothing'). Suggest a metric for
+false denials (AI reviewer denied a correct action in 17.1) - his call, spec has no such metric.
+
+## Laptop power (15 Dec, his request)
+- Sleep on AC set to Never for long runs (was 10 min). Battery still sleeps after 3 min. When the project
+  ships, restore: `powercfg /change standby-timeout-ac 10`.
 
 ## Read on resume
 - PROGRESS.md (top), learn/DECISIONS.md G17, src/gatekeeper/agent.py, `git show --stat HEAD`

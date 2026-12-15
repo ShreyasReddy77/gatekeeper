@@ -6,7 +6,7 @@ Planned shape (updated 15 Dec 2026; built so far: `llm.py`, `bridge.py`, `pilot.
 flowchart LR
     subgraph Eval["Eval (local)"]
         RUN["tau2 runner<br/>(customer simulator, scorer)"]
-        GRAPH["agent graph<br/>propose -> review"]
+        GRAPH["agent graph<br/>propose -> review gate<br/>-> ideal / AI reviewer"]
         RUN --> GRAPH
     end
     GRAPH --> LLM["llm.py gateway<br/>(NVIDIA NIM / Gemini / Groq,<br/>cache, pacing, $0 cap)"]
@@ -29,11 +29,15 @@ Dropped 15 Dec (G16, D56): the live FastAPI backend, MCP server, Postgres checkp
   thought signature).
 - **pilot.py (built, ticket #2):** runs 3 practice tasks per candidate model, reports calls, tokens, retries and
   tool-call reliability, and projects the full eval against each provider's daily quota (G14).
-- **agent.py (built, ticket #3):** the agent graph, `propose -> review`, run once per agent turn inside
-  `GatewayAgent`. `propose` asks the model; `review` lets the setup decide each proposed action (under "no human"
-  every action runs). Proposed actions and reviews are saved on the message for the records (G15).
+- **agent.py (built, tickets #3, #4):** the agent graph, `propose -> review`, run once per agent turn inside
+  `GatewayAgent`. `propose` asks the model; in `review` the review gate (`needs_review`) picks the actions the
+  setup sends to a reviewer: the ideal reviewer (gold actions), or the AI reviewer (Gemini, through the gateway),
+  whose escalations go to the ideal reviewer. A denied action never reaches tau2: the agent gets a "denied"
+  tool result and proposes again, at most 3 times per turn. Every proposed write the ideal reviewer would deny is
+  flagged as a mistake. Proposals, reviews, mistakes and model calls are saved on the reply for the records (G17).
 - **eval.py (built, ticket #3):** runs tasks x k trials under one setup through tau2's runner and scorer and
   writes one trial record per conversation to `data/runs/<run>.jsonl` (never overwritten).
-- **metrics.py (built, ticket #3):** a pure function from trial records to pass^1, pass^k, tool accuracy, tokens,
+- **metrics.py (built, ticket #3):** a pure function from trial records to pass^1, pass^k, tool accuracy, human load, mistakes
+  stopped / let through, escalation rate, tokens,
   cost and time per conversation; re-runnable offline on any records file.
 - **Phoenix:** traces of every step, for the trace review (G7).
