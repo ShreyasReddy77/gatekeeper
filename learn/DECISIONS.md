@@ -125,3 +125,31 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   pauses until a human reviews, #4/#7).
 - **Interview:** "I put the agent graph inside the benchmark's agent slot, so the benchmark still runs the tools
   and the scoring and my numbers stay comparable with everyone else's."
+
+## G16 - Live backend and Live page dropped (15 Dec 2026, D56)
+- **Chosen (his call):** tickets #7 (MCP tools, FastAPI, Postgres checkpoints, approvals) and #8's Live page are
+  dropped; #9 takes over the site setup from #8 and #10 deploys only the site to Vercel. The measured eval and its
+  result pages carry the project. A live backend returns only if a company-specific project needs one.
+- **Given up:** a live chat with an approvals inbox, Supabase checkpoints and Realtime, the MCP server, the paid
+  kimi API for the demo (G14). The 4 review setups, k=3 and the full test split stay (no cut to the measurement).
+- **Interview:** "I cut the live demo, not the measurement: the business question is answered by the numbers."
+
+## G17 - Review setups: gate, reviewers, denials, mistakes (15 Dec 2026, ticket #4)
+- **Chosen:** setups `no human` / `review every write action` / `review only money actions` / `AI reviewer`.
+  Write tools = tau2's own WRITE marking on AirlineTools (book_reservation, cancel_reservation,
+  update_reservation_flights, update_reservation_baggages, update_reservation_passengers, send_certificate).
+  **Money tools = cancel_reservation, send_certificate** (G6, his call 15 Dec over the plan's 5 tools: keeps a real
+  contrast with review-all). AI reviewer reviews every write. Reviewers return a `Review` (action, decision, by
+  human/AI, model call); an escalation goes to the ideal reviewer, the human path in the eval.
+  **Ideal reviewer:** approves an action only if it matches a task gold action by tau2's `compare_with_tool_call`.
+  **Rule for the 7 tasks without gold actions** (train 0, 10, 28, 34, 46; test 26, 31): their gold list is empty
+  and tau2 scores "write nothing", so the ideal reviewer denies every write there. **Mistake** = a proposed write
+  the ideal reviewer would deny, flagged in every setup; the metrics count one mistake per wrong action (name +
+  arguments) per conversation, so a retry after a denial is not a second mistake stopped (code review, 15 Dec). **Denial:** the action never runs; the agent gets a
+  rejected tool result and proposes again in the same turn; after 3 denied proposals the turn ends with a fixed
+  "I can't complete that action" reply (not an error: an error would drop the conversation's records). An approved
+  action in the same message as a denied one is held back. AI reviewer = Gemini 3.5 Flash-Lite (his call, Q2).
+  No interrupt/checkpointer (his call, Q1): every eval reviewer answers at once, and the live inbox is gone (G16).
+- **Given up:** LangGraph interrupt + checkpointer (H6 no longer applies); a copied write-tool list; money = 5 tools.
+- **Interview:** "The gate reads the benchmark's own read/write marking, and the ideal reviewer uses the benchmark's
+  own action comparison, so 'mistake' means exactly what the scorer would punish."

@@ -5,11 +5,16 @@ network or spends quota."""
 from pathlib import Path
 
 import pytest
+from tau2.data_model.message import ToolCall as Tau2ToolCall
+from tau2.data_model.simulation import SimulationRun
+from tau2.runner import get_tasks
 from tau2.user.user_simulator_base import STOP
 
 from gatekeeper import llm
+from gatekeeper.agent import AI_REVIEWER, IdealReviewer, ReviewSetup
 from gatekeeper.eval import AGENT, SIMULATOR, run_trials, trial_record
 from gatekeeper.llm import Gateway, Messages, ProviderReply, ToolCall, Tools
+from gatekeeper.metrics import TrialRecord
 
 
 class ScriptedProvider:
@@ -81,3 +86,111 @@ def test_each_trial_is_a_fresh_model_answer_and_a_rerun_makes_no_calls(
     rerun = run_trials(AGENT, "no human", split="train", task_ids=["12"], k=2)
     assert provider.calls == 8
     assert all(trial_record(simulation, AGENT, "no human").cached_calls == 4 for simulation in rerun)
+
+
+# Task 12's gold write: add a bag to reservation YAX4DR. Cancelling YAX4DR is not in the gold actions: a mistake.
+READ = ToolCall(id="", name="get_reservation_details", arguments='{"reservation_id": "YAX4DR"}')
+GOLD_WRITE = ToolCall(
+    id="",
+    name="update_reservation_baggages",
+    arguments='{"reservation_id": "YAX4DR", "total_baggages": 2, "nonfree_baggages": 0,'
+    ' "payment_id": "credit_card_4938634"}',
+)
+MISTAKE = ToolCall(id="", name="cancel_reservation", arguments='{"reservation_id": "YAX4DR"}')
+
+
+class ReviewScript:
+    """The agent proposes the scripted actions one per call, then says "All done"; the customer stops on "All done";
+    the AI reviewer always gives the scripted answer. Every request is kept, so a test can read what the agent saw."""
+
+    def __init__(self, actions: list[ToolCall], ai_answer: str = "APPROVE") -> None:
+        self.actions = actions
+        self.ai_answer = ai_answer
+        self.agent_requests: list[Messages] = []
+
+    def __call__(
+        self, model: str, messages: Messages, temperature: float, max_tokens: int | None, tools: Tools | None
+    ) -> ProviderReply:
+        if model == SIMULATOR:
+            done = "All done" in str(messages[-1].get("content"))
+            return ProviderReply(
+                text=STOP if done else "Hi, I need help with YAX4DR.", input_tokens=100, output_tokens=10
+            )
+        if model == AI_REVIEWER:
+            return ProviderReply(text=self.ai_answer, input_tokens=300, output_tokens=1)
+        self.agent_requests.append(messages)
+        n = len(self.agent_requests)
+        if n > len(self.actions):
+            return ProviderReply(text="All done.", input_tokens=200, output_tokens=10)
+        action = self.actions[n - 1].model_copy(update={"id": f"call_{n}"})
+        return ProviderReply(text="", tool_calls=[action], input_tokens=200, output_tokens=10)
+
+
+def run_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setup: ReviewSetup, script: ReviewScript
+) -> tuple[SimulationRun, TrialRecord]:
+    monkeypatch.setattr(llm, "_default_gateway", Gateway(tmp_path / "test.db", script, sleep=no_wait))
+    [simulation] = run_trials(AGENT, setup, split="train", task_ids=["12"], k=1)
+    return simulation, trial_record(simulation, AGENT, setup)
+
+
+def test_review_every_write_pauses_each_write_and_never_a_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, record = run_one(tmp_path, monkeypatch, "review every write action", ReviewScript([READ, GOLD_WRITE]))
+
+    # The ideal reviewer stands in for the human and approves the gold write.
+    assert [(r.action.name, r.decision, r.by) for r in record.reviews] == [
+        ("update_reservation_baggages", "approve", "human")
+    ]
+    assert [action.name for action in record.actions_run] == ["get_reservation_details", "update_reservation_baggages"]
+    assert record.mistakes == []
+
+
+def test_money_only_pauses_only_money_actions_and_a_denied_one_never_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = ReviewScript([GOLD_WRITE, MISTAKE])
+    simulation, record = run_one(tmp_path, monkeypatch, "review only money actions", script)
+
+    # The bag update is a write but not a money action: it runs unreviewed. The cancellation waits and is denied.
+    assert [(r.action.name, r.decision) for r in record.reviews] == [("cancel_reservation", "deny")]
+    assert [action.name for action in record.actions_run] == ["update_reservation_baggages"]
+    assert record.mistakes == ["call_2"]
+    # The agent was told and carried on: its next request ends with the "denied" tool result.
+    last = script.agent_requests[2][-1]
+    assert (last["role"], last["tool_call_id"]) == ("tool", "call_2") and "Denied" in last["content"]
+    # The airline data matches the gold end state: the reservation was never cancelled.
+    assert simulation.reward_info is not None and simulation.reward_info.db_check is not None
+    assert simulation.reward_info.db_check.db_match
+
+
+def test_after_three_denials_in_one_turn_the_agent_stops_acting_for_that_turn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = ReviewScript([MISTAKE, MISTAKE, MISTAKE])
+    _, record = run_one(tmp_path, monkeypatch, "review every write action", script)
+
+    assert [r.decision for r in record.reviews] == ["deny"] * 3
+    assert record.actions_run == [] and len(record.mistakes) == 3
+    # 3 denied proposals in the first agent turn, then "All done" in the next; each one is counted.
+    assert record.agent_input_tokens == 4 * 200
+
+
+def test_ai_reviewer_escalation_reaches_the_human_path_and_its_call_is_counted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, record = run_one(tmp_path, monkeypatch, "AI reviewer", ReviewScript([GOLD_WRITE], ai_answer="Hmm. ESCALATE"))
+
+    assert [(r.by, r.decision) for r in record.reviews] == [("AI", "escalate"), ("human", "approve")]
+    assert [action.name for action in record.actions_run] == ["update_reservation_baggages"]
+    assert (record.reviewer_input_tokens, record.reviewer_output_tokens) == (300, 1)
+    # 2 agent turns, 2 customer turns and 1 AI review.
+    assert record.model_calls == 5
+
+
+def test_ideal_reviewer_denies_every_write_on_a_task_without_gold_actions() -> None:
+    [task] = get_tasks("airline", task_split_name="train", task_ids=["0"])
+    assert task.evaluation_criteria is not None and not task.evaluation_criteria.actions
+    ideal = IdealReviewer(task.evaluation_criteria.actions or [])
+
+    action = Tau2ToolCall(id="1", name="cancel_reservation", arguments={"reservation_id": "YAX4DR"})
+    assert ideal(action, [], trial=0).decision == "deny"

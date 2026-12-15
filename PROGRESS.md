@@ -1,54 +1,53 @@
 # Progress
 
-## Chunk: Ticket #3 agent graph + eval, no human (14 Dec 2026)
-
-He ran `/mattpocock-skills:implement` on #3 (= ok to plan slice-02). Branch `ticket-3-agent-eval`, code COMMITTED.
-### Built (ruff, format, mypy strict OK; pytest 18 passed)
-- `agent.py` (new): LangGraph graph propose -> review; `ReviewSetup = Literal["no human"]`, `Decision`, `Reviewer`
-  Protocol, `Review`, `needs_review` (H4, always False now), `build_agent_graph`, `GatewayAgent` + factory moved here
-  from bridge (setup comes via `llm_args_agent={"review_setup": ...}`; trial = `llm_args["seed"]`, set by tau2's
-  set_seed). raw_data gets "proposed" and "reviews". shortcut: stopped action dropped without tool result (H2, #4).
-  mypy: `type: ignore[call-overload]` on add_node (LangGraph's TypedDict protocol vs mypy).
-- `bridge.py`: `ask(..., trial)`; GatewayUser passes seed too. `eval.py` (new): `run_trials` (moved from pilot's
-  run_practice_tasks), `trial_record`, `main` (--run --setup --split --tasks -k; refuses existing data/runs/<run>.jsonl).
-  `metrics.py` (new): `TrialRecord`, `Metrics`, `metrics()` (tau2's pass_hat_k/is_successful), `read_records`,
-  `print_metrics`, offline `python -m gatekeeper.metrics data/runs/X.jsonl`.
-- `pilot.py`: uses eval.run_trials; reviewer never the agent; choose_agent keeps only plans that fit (decide().go).
-- tests: test_agent.py (2, scripted provider, real tau2 task 12), test_metrics.py, 2 new in test_pilot, conftest.py
-  (import gatekeeper first: TAU2_DATA_DIR). Verified: trial test fails with trial=0; pilot tests fail without fixes.
-- `.github/workflows/ci.yml`: ruff, format, mypy, pytest on push (not yet seen running on GitHub).
+## Chunk: Ticket #4 review setups (15 Dec 2026), branch `ticket-4-review-setups`
+- Plan `learn/plans/slice-03.md` APPROVED (he ran /implement #4). Answers: Q1 drop interrupt + checkpointer; Q2 AI
+  reviewer = Gemini 3.5 Flash-Lite; money tools = cancel_reservation + send_certificate (G6, NOT the plan's 5).
+  All recorded in G17 (DECISIONS), including the 7 no-gold-tasks rule.
+- BUILT + COMMITTED 3af0665 (ruff, format, mypy strict OK; pytest 25 passed): agent.py (WRITE_TOOLS from tau2,
+  MONEY_TOOLS, needs_review, ModelCall, Review.by/.call, Reviewer(action, messages, trial) -> Review,
+  IdealReviewer, AIReviewer via bridge.complete_or_pause, denial loop MAX_PROPOSALS=3 then GAVE_UP text, mistakes
+  flagged in raw_data, denied exchange kept in agent state), eval.trial_record (agent_calls, reviewer tokens,
+  mistakes), metrics (human_load, mistakes_stopped/let_through, escalation_rate), tests: 5 new agent-graph tests,
+  2 metrics tests. Mutation-checked: gate + escalation tests fail when broken.
+- Old data/runs/no-human-practice.jsonl no longer validates (new required fields): rebuild from cache, see step 2.
 
 ## Next step (in order)
-1. STARTED 14 Dec (session fe8cac39), log: %TEMP%/claude/C--Gatekeeper/fe8cac39-6b10-426a-bebd-23e6ef9f8e28/scratchpad/no-human-practice.log
-   20:30: paused on NIM 503 (router queue full) after 5 tries in task 12 trial 1. Resume loop running (up to 12
-   tries, 3 min apart), log scratchpad/no-human-practice-resume.log. 21:09: loop KILLED by Claude Code (system low
-   on memory), not a code failure. Reached 3/9 conversations done (avg reward 1.00 over 2 scored), then another
-   NIM 503 pause in task 12 trial 2. 46 calls since 20:17 (38 real). He said `restart`: loop RESTARTED, log scratchpad/no-human-practice-resume2.log.
-   22:05: 4/9 done (3 solved). Replaced by an OVERNIGHT run in its own minimized PowerShell window (survives
-   Claude Code; scratchpad/overnight.ps1: 40 tries, 5 min apart, then the cached re-run and offline metrics).
-   Log: scratchpad/no-human-practice-overnight.log ("=== all done" at the end). On resume: read that log first.
-   Sleep on AC set to never (standby + hibernate) at 22:10. A hidden watcher (scratchpad/restore-sleep.ps1) waits
-   for the run's window to exit, then restores standby-timeout-ac 10 and logs "sleep restored". Hibernate-on-AC's
-   original value was NOT recorded (left at never; tell him). On resume: check the log line, else run it by hand.
-   RESULT (read 15 Dec): FINISHED 00:28 15 Dec, all 9 conversations, 0 errors. pass^1 0.556 (5/9), pass^3 0.000,
-   tool accuracy 100%, 67,758 tokens/conv. Per task: 12 = 1,1,0; 15 = 1,1,0; 17 = 0,1,0. Cached re-run: "model calls
-   made: 0" (step 2 OK). Offline metrics match. Sleep restored 00:29. Caveat: records' `seconds` mostly measure cache
-   replay (earlier attempts filled the cache), so 243 s/conv is not real wall time; real kimi ~45-60 s/call.
-   15 Dec: MODELS + NOTES updated, CI fixed (pinned Python 3.12), PR #13 green, merged, #3 closed. #3 DONE.
-   NEXT: ticket #4 (review setups): plan learn/plans/slice-03.md first.
-   Real acceptance run (background, log to session scratchpad):
-   `uv run python -m gatekeeper.eval --run no-human-practice --setup "no human" --split train --tasks 12 15 17 -k 3`
-   (~1.5-2 h kimi). Then re-run with `--run no-human-practice-rerun`: must print "model calls made: 0".
-   Then offline: `uv run python -m gatekeeper.metrics data/runs/no-human-practice.jsonl`.
-2. DONE 14 Dec (uncommitted; MODELS waits for the run's numbers). Docs: DECISIONS (G15: graph inside GatewayAgent, seed as trial, JSONL records, tau2 pass^k, tool accuracy =
-  share of actions run without tool error), ARCHITECTURE (agent graph, eval, metrics), GLOSSARY (trial record,
-  tool accuracy, seed, state/node/edge), NOTES (pilot cache keys changed: pilot re-run makes fresh calls), MODELS.
-3. Code review DONE + fixes committed (metrics([]) error, resume-time shortcut, glossary example; kimi NIM tool
-   ids checked unique, no fix). Left: MODELS after the run, commit fixes, push, PR, merge, close #3 (memory: allowed).
-   Ticket report per CODING_STANDARDS O.
+1. DONE: code review since 82f8619, fixes committed 4d7e56c (26 passed): one mistake per wrong action (name+args)
+   per conversation in metrics (G17 line added); shortcut comments got upgrade triggers; plan note. Kept as is:
+   tool-call ids (kimi UUIDs, checked unique), duplicated ModelCall building, held-back mistakes (shortcut).
+   For step 3: GLOSSARY 'Human load' must change to 'human decisions per conversation' (code counts by=human).
+2. IN PROGRESS 15 Dec ~12:50: Gemini sanity check OK (denies a >24h basic cancel, approves a <24h one).
+   no-human-practice-2 DONE: 0 calls, pass^1 0.556, pass^3 0, 100% tools, 2 mistakes let through.
+   money DONE (= no human: 0 calls, no money action proposed). ai DONE: pass^1 0.444, 21 new calls, AI made 13
+   reviews, 0 escalations, approved both mistakes (15.2, 17.2), DENIED a correct flight change in 17.1 (reward 0).
+   review-all KILLED 15 Dec ~13:25 by Claude Code (low memory) at 8/9 (17.2 left); NOT restarted (needs his ok).
+   Re-run: same command, cache replays the 8 done. (old) money/ai/review-all running in ONE background loop (session 871b7b8b scratchpad run-<run>.log); if the
+   session died, re-run the missing ones (cache replays done calls).
+   Original plan: Background runs (log to session scratchpad), each `uv run python -m gatekeeper.eval --split train --tasks 12 15 17 -k 3`:
+   `--run no-human-practice-2 --setup "no human"` (must print model calls made: 0), then
+   `--run money-practice --setup "review only money actions"`, `--run ai-practice --setup "AI reviewer"`,
+   `--run review-all-practice --setup "review every write action"`. New kimi calls only after a denial.
+   First sanity-check one real Gemini review answer (prompt in agent.REVIEW_PROMPT).
+3. GLOSSARY + ARCHITECTURE DONE (uncommitted, 15 Dec). Fact for NOTES: practice tasks 12/15/17 have NO money-tool
+   gold actions (12: baggages; 15: flights; 17: flights, passengers, baggages), so any money action there is a mistake.
+   Still to do after runs: NOTES (results), MODELS (Gemini reviewer calls/tokens). Original: Docs: ARCHITECTURE (agent.py section: gate, reviewers, deny loop), GLOSSARY (human load, mistake, escalation
+   rate, ideal reviewer, review gate), NOTES (run results), MODELS (Gemini reviewer usage). Suggest a Friday post.
+4. Push, PR, merge, close #4 (memory: allowed). Ticket report per CODING_STANDARDS O.
+
+## #4 runs DONE 15 Dec (results in NOTES). Open, check in #5: review-all re-run made 16 new calls in 15.2 though
+its first run had finished it (cache should have replayed; E-rule 're-run costs nothing'). Suggest a metric for
+false denials (AI reviewer denied a correct action in 17.1) - his call, spec has no such metric.
+
+## Laptop power (15 Dec, his request)
+- Sleep on AC set to Never for long runs (was 10 min). Battery still sleeps after 3 min. When the project
+  ships, restore: `powercfg /change standby-timeout-ac 10`.
 
 ## Read on resume
-- PROGRESS.md (top), learn/plans/slice-02.md, src/gatekeeper/agent.py, eval.py, metrics.py, CODING_STANDARDS.md (E, O)
+- PROGRESS.md (top), learn/DECISIONS.md G17, src/gatekeeper/agent.py, `git show --stat HEAD`
+
+## Previous chunk: Ticket #3 agent graph + eval, no human (14 Dec 2026, DONE)
+- #3 DONE: PR #13 merged, no-human practice result pass^1 0.556, pass^3 0, tool accuracy 100% (NOTES, MODELS).
 
 ## Previous chunk: Ticket #2 pilot gate (14 Dec 2026, DONE)
 

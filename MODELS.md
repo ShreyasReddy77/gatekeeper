@@ -26,4 +26,6 @@ the AI Studio key also has `gemma-4-26b-a4b-it` and `gemma-4-31b-it` (fallback s
   Gemini it would have needed ~4.1 days of its 500 req/day. The 2-day rule of D48 is replaced.
 - Groq's 200,000 tokens/day is the tightest known limit: one airline conversation is many calls with the
   policy (~8k characters) and 14 tool definitions in every prompt.
+- AI reviewer (G17) = `gemini-3.5-flash-lite`: practice run 15 Dec, 10 reviews, 57,558 tokens in, 20 out
+  (~5,800 in per review: policy + conversation; one word out). Well inside 500 req/day.
 - Gemini's free tier may use prompts to improve Google's products; only public tau2 data is sent.

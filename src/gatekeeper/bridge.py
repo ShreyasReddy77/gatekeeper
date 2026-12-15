@@ -14,7 +14,7 @@ from tau2.user.user_simulator import UserSimulator
 from tau2.utils.errors import NonRetryableError
 from tau2.utils.llm_utils import to_litellm_messages
 
-from gatekeeper.llm import DailyQuotaUsed, RateLimited, ToolCall, complete, paused
+from gatekeeper.llm import Completion, DailyQuotaUsed, Messages, RateLimited, ToolCall, Tools, complete, paused
 
 USER_NAME = "gateway_user"
 # The argument a tool call gets when the model's JSON could not be read. No airline tool takes it, so tau2's
@@ -33,15 +33,9 @@ class RunPaused(NonRetryableError):
 def ask(model: str, messages: list[Message], tools: list[Tool] | None, trial: int) -> AssistantMessage:
     """What tau2's own `generate` does, but through the gateway: tau2 messages in, a tau2 AssistantMessage out.
     trial is tau2's seed for this trial, so each trial gets its own cached answers (E4)."""
-    try:
-        completion = complete(
-            model,
-            provider_messages(messages),
-            trial=trial,
-            tools=[tool.openai_schema for tool in tools] if tools else None,
-        )
-    except (DailyQuotaUsed, RateLimited) as error:
-        raise RunPaused(paused(error)) from error
+    completion = complete_or_pause(
+        model, provider_messages(messages), trial, [tool.openai_schema for tool in tools] if tools else None
+    )
     EXTRA_CONTENT.update({call.id: call.extra_content for call in completion.tool_calls if call.extra_content})
     return AssistantMessage(
         role="assistant",
@@ -52,6 +46,14 @@ def ask(model: str, messages: list[Message], tools: list[Tool] | None, trial: in
         # The trial record keeps what the pilot reports per task: cache hits and the 429/503 retries.
         raw_data={"cached": completion.cached, "retries": completion.retries},
     )
+
+
+def complete_or_pause(model: str, messages: Messages, trial: int, tools: Tools | None = None) -> Completion:
+    """Gateway.complete, with a quota stop raised as the one error that stops tau2's whole run."""
+    try:
+        return complete(model, messages, trial=trial, tools=tools)
+    except (DailyQuotaUsed, RateLimited) as error:
+        raise RunPaused(paused(error)) from error
 
 
 def provider_messages(messages: list[Message]) -> list[dict[str, Any]]:
