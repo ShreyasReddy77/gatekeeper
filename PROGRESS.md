@@ -1,15 +1,16 @@
 # Progress
 
-## Chunk: next = Ticket #6 final run + Supabase (not started)
-- #5 DONE and merged (PR #15, 15 Dec), issue closed. Policy check on bag updates (G19): 10/15 -> 11/15 on the same
-  practice conversations, only 17.2 changed. Tracing choices G20; substring communicate scoring G18.
-- Carry into #6: "no human" now = every action that passes the policy check runs; records have `blocked`, a block
-  counts like a denial. Scores are substring-scored (say so in the README). Phoenix only needed with `--trace`.
+## Chunk: Ticket #6 final run + Supabase (built, branch ticket-6-final-run, not merged)
+- Built 15 Dec (commits d331694, 9d9ff47): `uv run python -m gatekeeper.final` (4 setups, k=3, test seal, bootstrap
+  CI, 10-min busy wait, upsert to Supabase `setup_results`). Time per conversation now = model time with each call's
+  first latency kept in the cache (G21). Supabase table created and checked: anon GET 200, POST/DELETE 401; empty.
+- Seal checked: no test task in any earlier data/runs file.
 
 ## Next step
-1. Plan learn/plans/slice-05.md written and shown (15 Dec): 4 setups, k=3, bootstrap-over-tasks CI, self-resume
-   on NIM 503 (10 min wait), psycopg upsert to `setup_results`, RLS anon SELECT only. Waiting for his ok or
-   changes (open: k=3 vs 4; 4 setups vs 3). Then branch `ticket-6-final-run` from main and build.
+1. Code review (`mattpocock-skills:code-review` since 523af06) if not yet done; commit fixes; push, PR, merge.
+2. He starts the run in his own PowerShell window (1-2 days, laptop on AC, other apps closed):
+   `uv run python -m gatekeeper.final`. A daily-quota stop: run the same command again later.
+3. After it finishes: real numbers into NOTES.md (with the command), close #6, then #9.
 
 ## Laptop power (15 Dec, his request)
 - Sleep on AC set to Never for long runs (was 10 min). When the project ships, restore:
@@ -17,7 +18,7 @@
 - Laptop ran low on memory once during a run (15 Dec); Phoenix server adds memory: keep other apps closed.
 
 ## Read on resume
-- PROGRESS.md, learn/plans/slice-05.md, learn/DECISIONS.md G14 + G17-G20, src/gatekeeper/eval.py + metrics.py, issue #6
+- PROGRESS.md, learn/DECISIONS.md G21, src/gatekeeper/final.py, NOTES.md last section, issue #6
 
 ## Done tickets (details in NOTES, DECISIONS, git log)
 - #5 trace review + fix (15 Dec, PR #15): taxonomy 5 failures in 15 (3 simulator); bag policy check 10/15 -> 11/15.
