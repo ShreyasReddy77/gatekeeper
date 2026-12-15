@@ -45,8 +45,8 @@ def ask(model: str, messages: list[Message], tools: list[Tool] | None, trial: in
         tool_calls=[tau2_tool_call(call) for call in completion.tool_calls] or None,
         cost=0.0,  # Free tiers (G2); tau2 drops the run's cost total if any message has none.
         usage={"prompt_tokens": completion.input_tokens, "completion_tokens": completion.output_tokens},
-        # The trial record keeps what the pilot reports per task: cache hits and the 429/503 retries.
-        raw_data={"cached": completion.cached, "retries": completion.retries},
+        # The trial record keeps what the pilot reports per task (cache hits, the 429/503 retries) and the call's time.
+        raw_data={"cached": completion.cached, "retries": completion.retries, "latency_ms": completion.latency_ms},
     )
 
 

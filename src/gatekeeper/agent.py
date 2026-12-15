@@ -55,6 +55,7 @@ class ModelCall(BaseModel):
     cached: bool
     input_tokens: int
     output_tokens: int
+    latency_ms: float = 0.0  # The first call's, even when replayed from the cache; records before #6 lack it.
 
 
 class Review(BaseModel):
@@ -114,6 +115,7 @@ class AIReviewer:
             cached=completion.cached,
             input_tokens=completion.input_tokens,
             output_tokens=completion.output_tokens,
+            latency_ms=completion.latency_ms,
         )
         # An answer with none of the three words counts as unsure.
         return Review(action=action, decision=ANSWERS[words[0]] if words else "escalate", by="AI", call=call)
@@ -261,6 +263,7 @@ def build_agent_graph(
                     cached=p.raw_data["cached"],
                     input_tokens=p.usage["prompt_tokens"],
                     output_tokens=p.usage["completion_tokens"],
+                    latency_ms=p.raw_data["latency_ms"],
                 ).model_dump()
                 for p in proposals
             ],

@@ -133,3 +133,13 @@ Same 15 conversations (same tasks, k, seeds), no human; only the code changed.
   were rebuilt from the cache with that field (0 new calls); the 5 calls above are from the first after-run.
 - Read with care: one conversation moved, on a failure type with one example. It shows the check works when the
   model misreads the table; it does not show how often the model does.
+
+## Ticket #6: final run, built (15 Dec)
+- Time per conversation was tau2's clock: a setup replaying no human's cached calls, or a run resumed after a 503,
+  timed the replayed part at cache speed (the practice setups' seconds are low for that reason). Fixed before the
+  final run: the cache keeps each call's first latency (G21).
+- Supabase did not grant the new table to `anon` at all (REST GET 401 "permission denied"), so RLS alone was not
+  enough to let the site read it: `sql/results.sql` grants SELECT. Check (scratch script, REST with the anon key):
+  GET 200, POST 401, DELETE 401; a practice row upserted twice gave one row and was deleted.
+- Seal check on 15 Dec: `used_test_tasks(RUNS_DIR)` = {} (no test task in any earlier records or conversations file).
+- Final numbers: not run yet.

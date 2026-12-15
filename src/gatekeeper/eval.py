@@ -78,6 +78,7 @@ def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup
             cached=m.raw_data["cached"],
             input_tokens=m.usage["prompt_tokens"],
             output_tokens=m.usage["completion_tokens"],
+            latency_ms=m.raw_data["latency_ms"],
         )
         for m in simulator
     ]
@@ -110,10 +111,21 @@ def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup
         model_calls=len(calls),
         cached_calls=sum(call.cached for call in calls),
         cost_usd=sum(cost_usd(call.model, call.input_tokens, call.output_tokens) for call in calls),
-        # shortcut: a run resumed after a quota stop times the replayed part at cache speed, so its seconds are
-        # too low; take the time from a run that never stopped, or sum llm_calls.latency_ms if one must count.
-        seconds=simulation.duration,
+        # Model time, not tau2's clock: a resumed run, or a setup replaying another's calls, would time the replayed
+        # part at cache speed. Each call keeps its first latency instead (tool calls take milliseconds).
+        seconds=sum(call.latency_ms for call in calls) / 1000,
     )
+
+
+def save(run: str, simulations: list[SimulationRun], setup: ReviewSetup) -> list[TrialRecord]:
+    """Writes the run's trial records and tau2's conversations to data/runs/, never over an existing file (V8)."""
+    records = [trial_record(simulation, AGENT, setup) for simulation in simulations]
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    with (RUNS_DIR / f"{run}.jsonl").open("x", encoding="utf-8", newline="\n") as file:
+        file.writelines(record.model_dump_json() + "\n" for record in records)
+    with (RUNS_DIR / f"{run}.conversations.jsonl").open("x", encoding="utf-8", newline="\n") as file:
+        file.writelines(simulation.model_dump_json() + "\n" for simulation in simulations)
+    return records
 
 
 def main() -> None:
@@ -140,12 +152,7 @@ def main() -> None:
     finally:
         if provider:
             provider.shutdown()  # Sends the last batch of spans.
-    records = [trial_record(simulation, AGENT, args.setup) for simulation in simulations]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("x", encoding="utf-8", newline="\n") as file:
-        file.writelines(record.model_dump_json() + "\n" for record in records)
-    with conversations.open("x", encoding="utf-8", newline="\n") as file:
-        file.writelines(simulation.model_dump_json() + "\n" for simulation in simulations)
+    records = save(args.run, simulations, args.setup)
 
     print_metrics(metrics(records))
     made = sum(record.model_calls - record.cached_calls for record in records)

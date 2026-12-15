@@ -1,6 +1,6 @@
 # Architecture
 
-Planned shape (updated 15 Dec 2026; built so far: `llm.py`, `bridge.py`, `pilot.py`, `agent.py`, `eval.py`, `metrics.py`, `tracing.py` and the tau2 data).
+Planned shape (updated 15 Dec 2026; built so far: `llm.py`, `bridge.py`, `pilot.py`, `agent.py`, `eval.py`, `metrics.py`, `tracing.py`, `final.py`, `sql/results.sql` and the tau2 data).
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,11 @@ Dropped 15 Dec (G16, D56): the live FastAPI backend, MCP server, Postgres checkp
   scorer detail) to `<run>.conversations.jsonl` (never overwritten). `--trace` sends the run to Phoenix.
 - **metrics.py (built, ticket #3):** a pure function from trial records to pass^1, pass^k, tool accuracy, human load, mistakes
   stopped / let through, correct actions denied, escalation rate, tokens,
-  cost and time per conversation; re-runnable offline on any records file.
+  cost and time per conversation (model time, each call's first latency even when replayed), and a 95% bootstrap
+  interval over tasks for pass^k (`pass_hat_ci`, ticket #6); re-runnable offline on any records file.
+- **final.py (built, ticket #6):** the final measured run: refuses if a test task is in an earlier run's files,
+  runs 20 test tasks x k=3 per setup (waits 10 min on a busy NIM and resumes), skips setups already saved, and
+  upserts one row per setup to Supabase `setup_results` (`sql/results.sql`: anon SELECT only, RLS on).
 - **tracing.py (built, ticket #5):** sets up OpenTelemetry to send spans to a local Phoenix, with OpenInference's
   LangChain instrumentor for the graph and node spans. Each agent turn and customer turn is a root span (a trace)
   tagged with the conversation's session id (`task 12 seed 361454`). Inside: model-call spans from `llm.complete`

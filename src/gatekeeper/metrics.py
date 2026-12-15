@@ -5,6 +5,8 @@ numbers can be recomputed offline from its records file (E5):
 """
 
 import json
+import random
+import statistics
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -14,6 +16,8 @@ from tau2.data_model.message import ToolCall
 from tau2.metrics.agent_metrics import is_successful, pass_hat_k
 
 from gatekeeper.agent import Review, ReviewSetup
+
+RESAMPLES = 10_000  # Bootstrap resamples for the 95% interval: enough that a re-draw moves a bound by under 0.01.
 
 
 class TrialRecord(BaseModel):
@@ -64,15 +68,21 @@ class Metrics(BaseModel):
     seconds_per_conversation: float
 
 
+def task_successes(records: list[TrialRecord]) -> dict[str, list[bool]]:
+    """Per task, whether each of its trials succeeded."""
+    successes: dict[str, list[bool]] = defaultdict(list)
+    for record in records:
+        # An unfinished conversation (reward None) counts as a failure, not as missing.
+        successes[record.task_id].append(record.reward is not None and is_successful(record.reward))
+    return successes
+
+
 def metrics(records: list[TrialRecord]) -> Metrics:
     """pass^k is tau2's (and the leaderboard's): per task C(successes, k) / C(trials, k), averaged over tasks, with
     k = the fewest trials any task has. With k trials per task it counts only tasks correct in all k."""
     if not records:
         raise ValueError("no trial records: nothing to measure")
-    successes: dict[str, list[bool]] = defaultdict(list)
-    for record in records:
-        # An unfinished conversation (reward None) counts as a failure, not as missing.
-        successes[record.task_id].append(record.reward is not None and is_successful(record.reward))
+    successes = task_successes(records)
     k = min(len(trials) for trials in successes.values())
 
     def pass_hat(k: int) -> float:
@@ -127,6 +137,17 @@ def metrics(records: list[TrialRecord]) -> Metrics:
         cost_usd_per_conversation=sum(r.cost_usd for r in records) / n,
         seconds_per_conversation=sum(r.seconds for r in records) / n,
     )
+
+
+def pass_hat_ci(records: list[TrialRecord], k: int) -> tuple[float, float]:
+    """95% confidence interval for pass^k, bootstrapped over tasks: draw the tasks again with replacement RESAMPLES
+    times and keep the middle 95% of the resulting pass^k values. Tasks are drawn, not conversations, because the k
+    trials of one task are not independent: treating them as separate samples would make the interval too narrow."""
+    per_task = [pass_hat_k(len(trials), sum(trials), k) for trials in task_successes(records).values()]
+    draw = random.Random(0)  # A fixed seed: the same records always give the same interval.
+    means = [statistics.fmean(draw.choices(per_task, k=len(per_task))) for _ in range(RESAMPLES)]
+    cuts = statistics.quantiles(means, n=40)  # 39 cuts, 2.5% apart: the first and last bound the middle 95%.
+    return cuts[0], cuts[-1]
 
 
 def read_records(path: Path) -> list[TrialRecord]:

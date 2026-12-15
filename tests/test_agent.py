@@ -92,6 +92,10 @@ def test_each_trial_is_a_fresh_model_answer_and_a_rerun_makes_no_calls(
     rerun = run_trials(AGENT, "no human", split="train", task_ids=["12"], k=2)
     assert provider.calls == 8
     assert all(trial_record(simulation, AGENT, "no human").cached_calls == 4 for simulation in rerun)
+    # A replayed conversation keeps the time its first run took, so a resumed run's seconds are not cache speed.
+    assert [trial_record(s, AGENT, "no human").seconds for s in rerun] == [
+        trial_record(s, AGENT, "no human").seconds for s in first
+    ]
 
 
 # Task 12's gold write: add a bag to reservation YAX4DR. Cancelling YAX4DR is not in the gold actions: a mistake.

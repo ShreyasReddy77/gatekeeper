@@ -55,6 +55,7 @@ extend-select = ["I", "B", "UP", "T20", "BLE"]
 "src/gatekeeper/pilot.py" = ["T20"]
 "src/gatekeeper/eval.py" = ["T20"]
 "src/gatekeeper/metrics.py" = ["T20"]
+"src/gatekeeper/final.py" = ["T20"]
 
 [tool.mypy]
 strict = true

@@ -1,6 +1,7 @@
 """Tests for the AI gateway: cache, trial number, $0 budget, retry and daily quota. A fake provider stands in
 for NVIDIA NIM, Gemini and Groq, so these tests never touch the network or spend quota."""
 
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -72,6 +73,25 @@ def test_another_trial_of_the_same_request_gets_a_fresh_answer_then_its_own_cach
     assert trial_1_again.cached is True and trial_1_again.text == "Hello #2"
     assert provider.calls == 2
     assert [row.trial for row in gateway.call_log()] == [0, 1, 1]
+
+
+class SlowProvider(FakeProvider):
+    def __call__(
+        self, model: str, messages: Messages, temperature: float, max_tokens: int | None, tools: Tools | None
+    ) -> ProviderReply:
+        time.sleep(0.05)
+        return super().__call__(model, messages, temperature, max_tokens, tools)
+
+
+def test_a_cached_answer_reports_how_long_the_first_call_took(tmp_path: Path) -> None:
+    gateway = Gateway(db_path=tmp_path / "test.db", provider=SlowProvider(), sleep=no_wait)
+
+    first = gateway.complete(MODEL, HELLO)
+    replayed = gateway.complete(MODEL, HELLO)
+
+    assert first.latency_ms >= 50
+    assert replayed.latency_ms == first.latency_ms
+    assert gateway.call_log()[1].latency_ms < 50  # The log keeps what the replay itself took.
 
 
 def test_with_no_budget_set_a_paid_call_is_refused_and_a_free_one_goes_through(

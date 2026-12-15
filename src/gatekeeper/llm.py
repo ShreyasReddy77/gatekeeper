@@ -127,6 +127,7 @@ class Completion(BaseModel):
     output_tokens: int
     cached: bool
     retries: list[str]  # The error behind each retry ("RateLimited" = 429, "Overloaded" = 503/504); [] from the cache.
+    latency_ms: float  # What the answering call took (no pacing or backoff waits) the first time, even when this answer is replayed from the cache.
 
 
 class CallLogRow(BaseModel):
@@ -179,6 +180,9 @@ class Gateway:
             columns = [column[1] for column in db.execute("PRAGMA table_info(llm_cache)")]
             if "tool_calls" not in columns:
                 db.execute("ALTER TABLE llm_cache ADD COLUMN tool_calls TEXT NOT NULL DEFAULT '[]'")
+            # Rows cached before #6 did not keep their latency: they replay as 0 ms.
+            if "latency_ms" not in columns:
+                db.execute("ALTER TABLE llm_cache ADD COLUMN latency_ms REAL NOT NULL DEFAULT 0")
             db.execute(
                 """CREATE TABLE IF NOT EXISTS llm_calls (
                     id INTEGER PRIMARY KEY,
@@ -222,7 +226,8 @@ class Gateway:
         if use_cache:
             with self._db() as db:
                 row = db.execute(
-                    "SELECT text, input_tokens, output_tokens, tool_calls FROM llm_cache WHERE key = ?", (key,)
+                    "SELECT text, input_tokens, output_tokens, tool_calls, latency_ms FROM llm_cache WHERE key = ?",
+                    (key,),
                 ).fetchone()
         if row is not None:
             self._log(model, trial, row[1], row[2], start, cost=0.0, cached=True, attempts=0)
@@ -234,6 +239,7 @@ class Gateway:
                 output_tokens=row[2],
                 cached=True,
                 retries=[],
+                latency_ms=row[4],
             )
 
         attempts = 0
@@ -244,6 +250,7 @@ class Gateway:
                 attempts += 1
                 self._pace(model, estimate_tokens(messages, tools))
                 sent = self.clock()
+                asked = time.perf_counter()  # Latency is the answering call only: no pacing or backoff waits.
                 try:
                     reply = self.provider(model, messages, temperature, max_tokens, tools)
                     self.sent.setdefault(model, []).append((sent, reply.input_tokens + reply.output_tokens))
@@ -258,6 +265,7 @@ class Gateway:
             if not reply.text.strip() and not reply.tool_calls:
                 raise EmptyReply(f"{model} returned no text and no tool call")
             cost = cost_usd(model, reply.input_tokens, reply.output_tokens)
+            latency_ms = (time.perf_counter() - asked) * 1000
         except Exception as error:
             # Any failure (429/503/504 after the last try, auth, timeout, empty reply, budget) still gets a row.
             self._log(model, trial, 0, 0, start, cost=0.0, cached=False, attempts=attempts, error=repr(error))
@@ -266,8 +274,8 @@ class Gateway:
         if use_cache:
             with self._db() as db:
                 db.execute(
-                    "INSERT OR REPLACE INTO llm_cache (key, model, text, input_tokens, output_tokens, tool_calls)"
-                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    "INSERT OR REPLACE INTO llm_cache (key, model, text, input_tokens, output_tokens, tool_calls,"
+                    " latency_ms) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (
                         key,
                         model,
@@ -275,6 +283,7 @@ class Gateway:
                         reply.input_tokens,
                         reply.output_tokens,
                         json.dumps([call.model_dump() for call in reply.tool_calls]),
+                        latency_ms,
                     ),
                 )
         self._log(model, trial, reply.input_tokens, reply.output_tokens, start, cost, cached=False, attempts=attempts)
@@ -286,6 +295,7 @@ class Gateway:
             output_tokens=reply.output_tokens,
             cached=False,
             retries=retries,
+            latency_ms=latency_ms,
         )
 
     def _check_budget(self, model: str) -> None:
