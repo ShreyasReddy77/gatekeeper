@@ -1,7 +1,7 @@
 """The AI gateway: every model call in Gatekeeper goes through Gateway.complete.
 
 One call does five things: look in the cache, wait if the model's per-minute limit is near, call the
-provider (retrying on 429 and 503), save the answer, and write a log row. A 429 that names a daily
+provider (retrying on 429, 503 and 504), save the answer, and write a log row. A 429 that names a daily
 quota is not retried: it raises DailyQuotaUsed, so the run stops and a re-run continues from the cache.
 All three providers speak the OpenAI format, so one `openai` client with a different base_url covers them.
 Copied from Insider (CLAUDE.md: one llm.py reused across projects); changed: providers and models, the
@@ -84,7 +84,7 @@ class DailyQuotaUsed(Exception):
 
 
 class Overloaded(RateLimited):
-    """The provider's servers are busy (HTTP 503). Also worth waiting and trying again."""
+    """The provider's servers are busy (HTTP 503) or timed out (504). Also worth waiting and trying again."""
 
 
 class BudgetSpent(Exception):
@@ -126,7 +126,7 @@ class Completion(BaseModel):
     input_tokens: int
     output_tokens: int
     cached: bool
-    retries: list[str]  # The error behind each retry ("RateLimited" = 429, "Overloaded" = 503); [] from the cache.
+    retries: list[str]  # The error behind each retry ("RateLimited" = 429, "Overloaded" = 503/504); [] from the cache.
 
 
 class CallLogRow(BaseModel):
@@ -259,7 +259,7 @@ class Gateway:
                 raise EmptyReply(f"{model} returned no text and no tool call")
             cost = cost_usd(model, reply.input_tokens, reply.output_tokens)
         except Exception as error:
-            # Any failure (429/503 after the last try, auth, timeout, empty reply, budget) still gets a row.
+            # Any failure (429/503/504 after the last try, auth, timeout, empty reply, budget) still gets a row.
             self._log(model, trial, 0, 0, start, cost=0.0, cached=False, attempts=attempts, error=repr(error))
             raise
 
@@ -437,7 +437,8 @@ class OpenAICompatibleProvider:
                 raise DailyQuotaUsed(str(error)) from error
             raise RateLimited(str(error), wait) from error
         except openai.InternalServerError as error:
-            if error.status_code != 503:
+            # 504: NIM's gateway timed out, as busy as a 503 (#5: it silently ended conversation 15.2 as an error).
+            if error.status_code not in (503, 504):
                 raise  # Other 5xx errors may be real bugs; retrying would only hide them.
             raise Overloaded(str(error)) from error
         usage = response.usage

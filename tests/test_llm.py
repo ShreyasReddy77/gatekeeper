@@ -147,6 +147,29 @@ def test_a_429_that_names_a_daily_quota_stops_at_once_with_its_own_error(tmp_pat
     assert row.attempts == 1 and row.error is not None and "DailyQuotaUsed" in row.error
 
 
+def test_a_504_gateway_timeout_is_retried_like_a_503(tmp_path: Path) -> None:
+    tries = 0
+
+    def create(**request: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        if tries == 1:
+            # NIM's answer that ended conversation 15.2 of the #4 review-all run (llm_calls, 15 Dec).
+            response = httpx2.Response(504, request=httpx2.Request("POST", "https://example.com"))
+            raise openai.InternalServerError("Error code: 504", response=response, body=None)
+        message = SimpleNamespace(content="Hello", tool_calls=None)
+        usage = SimpleNamespace(prompt_tokens=12, completion_tokens=3)
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=usage)
+
+    provider = OpenAICompatibleProvider()
+    provider.clients["groq"] = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))  # type: ignore[assignment]
+    gateway = Gateway(db_path=tmp_path / "test.db", provider=provider, sleep=no_wait)
+
+    completion = gateway.complete(MODEL, HELLO)
+
+    assert (completion.text, completion.retries) == ("Hello", ["Overloaded"])
+
+
 WEATHER_TOOL: Tools = [{"type": "function", "function": {"name": "get_weather", "parameters": {"type": "object"}}}]
 
 
