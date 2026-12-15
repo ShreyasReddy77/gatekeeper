@@ -4,7 +4,7 @@ import pytest
 from tau2.data_model.message import ToolCall
 
 from gatekeeper.agent import Decision, ModelCall, Review
-from gatekeeper.metrics import TrialRecord, metrics
+from gatekeeper.metrics import TrialRecord, metrics, pass_hat_ci
 
 
 def record(task_id: str, trial: int, reward: float | None) -> TrialRecord:
@@ -147,3 +147,24 @@ def test_a_mistake_the_policy_check_blocked_is_stopped_without_a_review() -> Non
     result = metrics([blocked])
 
     assert (result.human_load, result.mistakes_stopped, result.correct_actions_denied) == (0.0, 1, 1)
+
+
+def test_the_95_percent_interval_is_one_to_one_when_every_trial_of_every_task_passes() -> None:
+    records = [record(task, trial, 1.0) for task in ("1", "2") for trial in range(3)]
+
+    assert pass_hat_ci(records, 3) == (1.0, 1.0)
+
+
+def test_the_95_percent_interval_contains_the_measured_pass_k_and_is_wider_than_a_point() -> None:
+    rewards: dict[str, list[float | None]] = {
+        "1": [1.0, 1.0, 1.0],
+        "2": [1.0, 0.0, 1.0],
+        "3": [0.0, 0.0, None],
+        "4": [1.0, 1.0, 1.0],
+    }
+    records = [record(task, trial, reward) for task, trials in rewards.items() for trial, reward in enumerate(trials)]
+    measured = metrics(records)
+
+    for k, point in ((1, measured.pass_1), (3, measured.pass_k)):
+        low, high = pass_hat_ci(records, k)
+        assert low < point < high

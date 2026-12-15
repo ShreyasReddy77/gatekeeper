@@ -117,6 +117,17 @@ def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup
     )
 
 
+def save(run: str, simulations: list[SimulationRun], setup: ReviewSetup) -> list[TrialRecord]:
+    """Writes the run's trial records and tau2's conversations to data/runs/, never over an existing file (V8)."""
+    records = [trial_record(simulation, AGENT, setup) for simulation in simulations]
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    with (RUNS_DIR / f"{run}.jsonl").open("x", encoding="utf-8", newline="\n") as file:
+        file.writelines(record.model_dump_json() + "\n" for record in records)
+    with (RUNS_DIR / f"{run}.conversations.jsonl").open("x", encoding="utf-8", newline="\n") as file:
+        file.writelines(simulation.model_dump_json() + "\n" for simulation in simulations)
+    return records
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run", required=True, help="name of the records file in data/runs/")
@@ -141,12 +152,7 @@ def main() -> None:
     finally:
         if provider:
             provider.shutdown()  # Sends the last batch of spans.
-    records = [trial_record(simulation, AGENT, args.setup) for simulation in simulations]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("x", encoding="utf-8", newline="\n") as file:
-        file.writelines(record.model_dump_json() + "\n" for record in records)
-    with conversations.open("x", encoding="utf-8", newline="\n") as file:
-        file.writelines(simulation.model_dump_json() + "\n" for simulation in simulations)
+    records = save(args.run, simulations, args.setup)
 
     print_metrics(metrics(records))
     made = sum(record.model_calls - record.cached_calls for record in records)

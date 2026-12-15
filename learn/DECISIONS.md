@@ -195,3 +195,17 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   (the session id is a module global, shortcut in tracing.py).
 - **Interview:** "Every model call goes through one function, so one span there traces every call, even the ones
   replayed from cache."
+
+## G21 - Final run: CI, resume, time, results table (15 Dec 2026, ticket #6)
+- **Chosen (plan slice-05, agreed with /implement):** 4 setups, k=3 (G14, G16). One command `gatekeeper.final`
+  runs no human first, then the other 3 replaying its cache. 95% CI by bootstrap over tasks (10,000 draws, seed 0):
+  a task's 3 trials are not independent, so a Wilson interval on 60 conversations would be too narrow and has no
+  pass^3. A busy NIM (503/504/429 after all retries) waits 10 min and resumes from the cache; only a daily quota stops.
+- **Found while building:** time per conversation was tau2's clock, so every replayed call (a resume, or a setup
+  replaying no human's calls) counted at cache speed. The cache now keeps each call's first latency and records sum
+  model-call latency (tool time, a few ms, left out). Old cache rows replay as 0 ms; test tasks are all new rows.
+- **Supabase:** `sql/results.sql`, one row per setup, upsert on `setup`. This project grants new tables to no API
+  role, so the file grants anon SELECT only, plus RLS with one select policy. Checked: anon GET 200, POST and DELETE 401.
+- **Given up:** a Wilson interval (one formula, wrong here); per-trial rows in Supabase (nothing in #9 needs them).
+- **Interview:** "My confidence interval resamples tasks, not conversations, because three tries at the same task
+  are not three independent samples."
