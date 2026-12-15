@@ -10,8 +10,12 @@
   41 tests pass. Merged to main.
 
 ## Next step
-1. He starts the run in his own PowerShell window (1-2 days, laptop on AC, other apps closed):
-   `uv run python -m gatekeeper.final`. A daily-quota stop: run the same command again later.
+0. RUNNING unattended since 15 Dec 20:47 via `scripts/run_final.ps1` (hidden; survives a session clear, not a
+   reboot). It restarts itself 1 h after a daily-quota stop (exit 3) and shows a Windows notification when it
+   finishes or fails. State: `data/cache/final-status.txt`; progress `data/cache/final.log`, errors `final.err.log`.
+   On resume: read final-status.txt. "running"/"daily quota used": nothing to do. "stopped": read final.err.log.
+   Restart if needed: `Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy',
+   'Bypass','-File','scriptsun_final.ps1'` (finished setups and cached calls are kept).
 2. After it finishes: real numbers into NOTES.md (with the command), close #6, then #9.
 
 ## Laptop power (15 Dec, his request)

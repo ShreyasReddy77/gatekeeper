@@ -7,6 +7,8 @@ It refuses to start if a test task appears in any earlier run's files (E1). A bu
 every retry) waits 10 minutes and resumes from the cache; a daily quota stops it, and the same command run again
 later continues. A setup's records go to data/runs/final-<setup>.jsonl once it has finished, and a finished setup
 never runs again, so a re-run after the last one makes no model calls and only rewrites the result rows.
+To leave it unattended, scripts/run_final.ps1 restarts it after a daily quota and shows a Windows notification
+when it finishes or fails.
 """
 
 import json
@@ -32,6 +34,7 @@ K = 3  # G14: the headline is pass^3.
 SETUPS: list[ReviewSetup] = ["no human", "review only money actions", "review every write action", "AI reviewer"]
 BUSY_WAIT_SECONDS = 600
 INFRA_TRIES = 3  # Runs of a setup that may end with infrastructure errors before the command gives up.
+QUOTA_EXIT = 3  # Exit code of a daily-quota stop, so scripts/run_final.ps1 knows to wait and start again.
 RESULTS_SQL = Path(__file__).resolve().parents[2] / "sql" / "results.sql"
 
 
@@ -73,7 +76,7 @@ def run_until_done(setup: ReviewSetup) -> list[SimulationRun]:
         except RunPaused as error:
             if isinstance(error.__cause__, DailyQuotaUsed):
                 print(error)
-                raise SystemExit(1) from error
+                raise SystemExit(QUOTA_EXIT) from error
             print(f"{error.__cause__!r}\nProvider busy: waiting {BUSY_WAIT_SECONDS // 60} min, then resuming.")
             time.sleep(BUSY_WAIT_SECONDS)
             continue
