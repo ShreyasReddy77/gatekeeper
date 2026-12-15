@@ -20,6 +20,21 @@ He ran `/mattpocock-skills:implement` on #3 (= ok to plan slice-02). Branch `tic
 
 ## Next step (in order)
 1. STARTED 14 Dec (session fe8cac39), log: %TEMP%/claude/C--Gatekeeper/fe8cac39-6b10-426a-bebd-23e6ef9f8e28/scratchpad/no-human-practice.log
+   20:30: paused on NIM 503 (router queue full) after 5 tries in task 12 trial 1. Resume loop running (up to 12
+   tries, 3 min apart), log scratchpad/no-human-practice-resume.log. 21:09: loop KILLED by Claude Code (system low
+   on memory), not a code failure. Reached 3/9 conversations done (avg reward 1.00 over 2 scored), then another
+   NIM 503 pause in task 12 trial 2. 46 calls since 20:17 (38 real). He said `restart`: loop RESTARTED, log scratchpad/no-human-practice-resume2.log.
+   22:05: 4/9 done (3 solved). Replaced by an OVERNIGHT run in its own minimized PowerShell window (survives
+   Claude Code; scratchpad/overnight.ps1: 40 tries, 5 min apart, then the cached re-run and offline metrics).
+   Log: scratchpad/no-human-practice-overnight.log ("=== all done" at the end). On resume: read that log first.
+   Sleep on AC set to never (standby + hibernate) at 22:10. A hidden watcher (scratchpad/restore-sleep.ps1) waits
+   for the run's window to exit, then restores standby-timeout-ac 10 and logs "sleep restored". Hibernate-on-AC's
+   original value was NOT recorded (left at never; tell him). On resume: check the log line, else run it by hand.
+   RESULT (read 15 Dec): FINISHED 00:28 15 Dec, all 9 conversations, 0 errors. pass^1 0.556 (5/9), pass^3 0.000,
+   tool accuracy 100%, 67,758 tokens/conv. Per task: 12 = 1,1,0; 15 = 1,1,0; 17 = 0,1,0. Cached re-run: "model calls
+   made: 0" (step 2 OK). Offline metrics match. Sleep restored 00:29. Caveat: records' `seconds` mostly measure cache
+   replay (earlier attempts filled the cache), so 243 s/conv is not real wall time; real kimi ~45-60 s/call.
+   Remaining: MODELS numbers, commit data/runs + PROGRESS, push, PR, merge, close #3, ticket report.
    Real acceptance run (background, log to session scratchpad):
    `uv run python -m gatekeeper.eval --run no-human-practice --setup "no human" --split train --tasks 12 15 17 -k 3`
    (~1.5-2 h kimi). Then re-run with `--run no-human-practice-rerun`: must print "model calls made: 0".
