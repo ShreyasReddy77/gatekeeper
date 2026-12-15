@@ -9,14 +9,23 @@
   only retried 503, so the conversation ended as an error; the re-run replayed 10 and made 16 fresh. Replays today
   made 0 calls: `no-human-practice-traced` (pass^1 0.556, 117 LLM spans = 117 model calls, 9 sessions) and
   `review-all-practice-traced` (0.778, 13 GUARDRAIL spans = 13 reviews).
-- RUNNING (background, resume loop, log in session scratchpad `wider.log`): `uv run python -m gatekeeper.eval --run
+- Docs done so far: ARCHITECTURE (tracing.py, Phoenix), GLOSSARY (span, trace, session, OpenTelemetry/OpenInference,
+  correct action denied, failure taxonomy), commit 1f561fa. DECISIONS G18 not written yet (needs the numbers).
+- Sub-agent was reading the 4 failures of the first 9 (12.2, 15.2, 17.0, 17.2) and saving its report to
+  `data/cache/taxonomy-first-9.md` (gitignored). If that file is missing, re-run that reading with a sub-agent on
+  `data/runs/no-human-practice-traced.conversations.jsonl` (failures: reward < 1; first wrong message, failure type,
+  proposed fix).
+- RUNNING (background resume loop, started ~17:40; log:
+  `C:/Users/rambs/AppData/Local/Temp/claude/C--Gatekeeper/1e6fed6c-fdfb-4429-899a-880b3ddde805/scratchpad/wider.log`): `uv run python -m gatekeeper.eval --run
   no-human-wider --setup "no human" --split train --tasks 0 1 3 4 5 7 -k 1 --trace`. If the session was cleared:
   check data/runs/no-human-wider.jsonl exists; if not, re-run that command (cache replays the done part).
 - Phoenix: `uvx --from arize-phoenix phoenix serve` (http://localhost:6006); projects = run names.
 
 ## Next step
-1. When no-human-wider is done: taxonomy from 15 conversations (9 in no-human-practice-traced + 6), via a sub-agent
-   reading data/runs/*.conversations.jsonl -> NOTES (type, count, example trace = session id).
+0. Phoenix must be running for traced runs: check `curl http://localhost:6006`; if down, start it in background.
+1. When no-human-wider is done (data/runs/no-human-wider.jsonl exists): sub-agent reads its failures in
+   no-human-wider.conversations.jsonl the same way; merge with taxonomy-first-9.md -> NOTES (type, count, example
+   trace = session id `task <id> seed <seed>`).
 2. SHOW HIM the taxonomy + proposed fix, wait for ok.
 3. Fix, after-run (same 15 conversations' tasks/k, no human), numbers to NOTES + DECISIONS G18, GLOSSARY (session,
    span, trace, correct action denied), ARCHITECTURE. Code review (mattpocock-skills:code-review), PR, merge, close #5.
@@ -27,7 +36,7 @@
 - Laptop ran low on memory once during a run (15 Dec); Phoenix server adds memory: keep other apps closed.
 
 ## Read on resume
-- PROGRESS.md, learn/plans/slice-04.md, learn/DECISIONS.md G17, src/gatekeeper/agent.py, src/gatekeeper/eval.py
+- PROGRESS.md, learn/plans/slice-04.md, learn/DECISIONS.md G17, data/cache/taxonomy-first-9.md, src/gatekeeper/agent.py
 
 ## Done tickets (details in NOTES, DECISIONS, git log)
 - #2 pilot gate (14 Dec, PR #12): agent = kimi-k3.1-pro on NIM (G14), 2 of 3 practice tasks; NIM backoff 15-120 s.
