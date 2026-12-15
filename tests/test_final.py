@@ -3,6 +3,7 @@ infrastructure errors, and the results table matching SetupResult."""
 
 import json
 import re
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -44,14 +45,14 @@ def test_an_infrastructure_error_is_retried_not_saved(monkeypatch: pytest.Monkey
     fixed = [conversation(TerminationReason.USER_STOP), conversation(TerminationReason.USER_STOP)]
     runs = iter([broken, fixed])
     monkeypatch.setattr(final, "run_trials", lambda *args: next(runs))
-    monkeypatch.setattr(final.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
 
     assert final.run_until_done("no human") == fixed
 
 
 def test_infrastructure_errors_that_persist_stop_the_command(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(final, "run_trials", lambda *args: [conversation(TerminationReason.INFRASTRUCTURE_ERROR)])
-    monkeypatch.setattr(final.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
 
     with pytest.raises(SystemExit, match="nothing saved"):
         final.run_until_done("no human")
