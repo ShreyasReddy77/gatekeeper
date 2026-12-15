@@ -6,6 +6,7 @@ method that asks a model for the next message is replaced. Importing this module
 import json
 from typing import Any
 
+from openinference.semconv.trace import OpenInferenceSpanKindValues
 from tau2.data_model.message import AssistantMessage, Message, MultiToolMessage, ToolMessage, UserMessage
 from tau2.data_model.message import ToolCall as Tau2ToolCall
 from tau2.environment.tool import Tool
@@ -14,6 +15,7 @@ from tau2.user.user_simulator import UserSimulator
 from tau2.utils.errors import NonRetryableError
 from tau2.utils.llm_utils import to_litellm_messages
 
+from gatekeeper import tracing
 from gatekeeper.llm import Completion, DailyQuotaUsed, Messages, RateLimited, ToolCall, Tools, complete, paused
 
 USER_NAME = "gateway_user"
@@ -94,7 +96,8 @@ class GatewayUser(UserSimulator):
         elif isinstance(message, ToolMessage) or message.has_content() or message.is_tool_call():
             state.messages.append(message)
         # The simulator is a model playing the customer, so tau2 swaps the roles before asking it.
-        reply = ask(self.llm, state.system_messages + state.flip_roles(), self.tools, trial=self.llm_args["seed"])
+        with tracing.turn("customer turn", OpenInferenceSpanKindValues.CHAIN):
+            reply = ask(self.llm, state.system_messages + state.flip_roles(), self.tools, trial=self.llm_args["seed"])
         tool_calls = reply.tool_calls and [call.model_copy(update={"requestor": "user"}) for call in reply.tool_calls]
         return UserMessage(
             role="user",

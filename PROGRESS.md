@@ -1,12 +1,12 @@
 # Progress
 
 ## Chunk: Ticket #5 trace review + fix (15 Dec 2026), plan stage
-- Plan `learn/plans/slice-04.md` WRITTEN and shown 15 Dec, WAITING for his `ok` + answers to Q1/Q2.
+- Plan `learn/plans/slice-04.md` APPROVED 15 Dec (he ran /implement #5). Q1 = yes (add 6 tasks), Q2 = yes (metric).
 - Facts found: deps `arize-phoenix-otel` + `openinference-instrumentation-langchain` already in pyproject. Train split
   = 30 tasks (data/tau2/domains/airline/split_tasks.json); next 6 in split order not yet used: 0, 1, 3, 4, 5, 7.
   No-human practice failures so far: 12.2, 15.2, 17.0, 17.2 (4 of 9).
 
-## Open questions for him (asked 15 Dec), word for word, with recommendations
+## Answered 15 Dec (do not re-ask)
 - **Q1.** "Widen the practice set with the next 6 train tasks at k=1 (~2-3 h, Rs 0)?" Rec: yes; 4 failures cannot
   rank failure types.
 - **Q2.** "Add a metric 'correct actions denied' (reviewer denied an action the ideal reviewer would approve)?" Rec:

@@ -11,6 +11,8 @@ from typing import Any, Literal, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from openinference.semconv.trace import OpenInferenceSpanKindValues, SpanAttributes
+from opentelemetry.trace import StatusCode
 from pydantic import BaseModel
 from tau2.agent.llm_agent import LLMAgent
 from tau2.data_model.message import AssistantMessage, Message, MultiToolMessage, SystemMessage, ToolCall, ToolMessage
@@ -20,6 +22,7 @@ from tau2.environment.tool import Tool
 from tau2.environment.toolkit import TOOL_TYPE_ATTR, ToolType
 from tau2.registry import registry
 
+from gatekeeper import tracing
 from gatekeeper.bridge import ask, complete_or_pause
 
 AGENT_NAME = "gateway_agent"
@@ -110,6 +113,18 @@ class AIReviewer:
         return Review(action=action, decision=ANSWERS[words[0]] if words else "escalate", by="AI", call=call)
 
 
+def approval(reviewer: Reviewer, action: ToolCall, messages: list[Message], trial: int) -> Review:
+    """One approval, traced: the action in, the decision out. The AI reviewer's model call nests inside it."""
+    attributes = {
+        SpanAttributes.OPENINFERENCE_SPAN_KIND: OpenInferenceSpanKindValues.GUARDRAIL.value,
+        SpanAttributes.INPUT_VALUE: f"{action.name} {json.dumps(action.arguments)}",
+    }
+    with tracing.tracer.start_as_current_span("approval", attributes=attributes) as span:
+        review = reviewer(action, messages, trial)
+        span.set_attributes({SpanAttributes.OUTPUT_VALUE: review.decision, "gatekeeper.reviewer": review.by})
+        return review
+
+
 def transcript_line(message: Message) -> str:
     calls = [f"{call.name}({json.dumps(call.arguments)})" for call in getattr(message, "tool_calls", None) or []]
     return f"{message.role}: {message.content or ''} {' '.join(calls)}".rstrip()
@@ -154,9 +169,9 @@ def build_agent_graph(
         reviews = []
         for action in actions:
             if needs_review(setup, action):
-                reviews.append(reviewer(action, messages, trial))
+                reviews.append(approval(reviewer, action, messages, trial))
                 if reviews[-1].decision == "escalate":
-                    reviews.append(ideal(action, messages, trial))
+                    reviews.append(approval(ideal, action, messages, trial))
         last_word = {review.action.id: review.decision for review in reviews}
         mistakes = [a.id for a in actions if a.name in WRITE_TOOLS and ideal(a, messages, trial).decision == "deny"]
         state: Turn = {"reviews": turn.get("reviews", []) + reviews, "mistakes": turn.get("mistakes", []) + mistakes}
@@ -222,19 +237,43 @@ class GatewayAgent(LLMAgent):
         ideal = IdealReviewer(criteria.actions or [] if criteria else [])
         reviewer: Reviewer = AIReviewer(AI_REVIEWER, domain_policy) if setup == "AI reviewer" else ideal
         self.graph = build_agent_graph(llm, tools, setup, reviewer, ideal)
+        self.task_id = task.id
+
+    def set_seed(self, seed: int) -> None:
+        """tau2 calls this before each trial, before either side speaks: the conversation's session starts here."""
+        super().set_seed(seed)
+        tracing.session = f"task {self.task_id} seed {seed}"
 
     def _generate_next_message(self, message: Any, state: Any) -> AssistantMessage:
-        if isinstance(message, MultiToolMessage):
-            state.messages.extend(message.tool_messages)
-        else:
-            state.messages.append(message)
-        messages = state.system_messages + state.messages
-        # tau2 calls set_seed(seed) on the agent before each trial, which stores it in llm_args.
-        turn = self.graph.invoke({"messages": messages, "trial": self.llm_args["seed"]})
-        # Denied proposals and their "denied" results stay in the agent's memory for later turns; tau2 sees only reply.
-        state.messages.extend(turn["messages"][len(messages) :])
-        reply: AssistantMessage = turn["reply"]
-        return reply
+        with tracing.turn("agent turn", OpenInferenceSpanKindValues.AGENT):
+            results = message.tool_messages if isinstance(message, MultiToolMessage) else [message]
+            trace_tool_calls(state.messages, [result for result in results if isinstance(result, ToolMessage)])
+            state.messages.extend(results)
+            messages = state.system_messages + state.messages
+            # tau2 calls set_seed(seed) on the agent before each trial, which stores it in llm_args.
+            turn = self.graph.invoke({"messages": messages, "trial": self.llm_args["seed"]})
+            # Denied proposals and their results stay in the agent's memory for later turns; tau2 sees only reply.
+            state.messages.extend(turn["messages"][len(messages) :])
+            reply: AssistantMessage = turn["reply"]
+            return reply
+
+
+def trace_tool_calls(messages: list[Message], results: list[ToolMessage]) -> None:
+    """A span per tool call tau2 ran since the last agent turn, made when its result reaches the agent (tau2 runs the
+    tools, E2). shortcut: the span's duration is not the tool's (airline tools take milliseconds); time them inside
+    tau2's environment if a tool ever becomes slow."""
+    calls = {call.id: call for message in messages for call in getattr(message, "tool_calls", None) or []}
+    for result in results:
+        call = calls[result.id]
+        attributes = {
+            SpanAttributes.OPENINFERENCE_SPAN_KIND: OpenInferenceSpanKindValues.TOOL.value,
+            SpanAttributes.TOOL_NAME: call.name,
+            SpanAttributes.INPUT_VALUE: json.dumps(call.arguments),
+            SpanAttributes.OUTPUT_VALUE: result.content or "",
+        }
+        with tracing.tracer.start_as_current_span(call.name, attributes=attributes) as span:
+            if result.error:
+                span.set_status(StatusCode.ERROR, result.content)
 
 
 def create_gateway_agent(tools: list[Tool], domain_policy: str, **kwargs: Any) -> GatewayAgent:

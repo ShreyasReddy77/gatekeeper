@@ -22,6 +22,9 @@ from typing import Any, Protocol
 
 import openai
 from dotenv import load_dotenv
+from openinference.semconv.trace import OpenInferenceMimeTypeValues, OpenInferenceSpanKindValues, SpanAttributes
+from opentelemetry import trace
+from opentelemetry.util.types import AttributeValue
 from pydantic import BaseModel
 
 # OpenAI-format chat messages and tool definitions. Values are not all strings: an assistant turn can carry
@@ -47,6 +50,9 @@ RATE_LIMITS: dict[str, tuple[int, int]] = {
 PER_DAY = re.compile(r"per ?day", re.IGNORECASE)
 # Groq: "try again in 12.18s" / "8m12.9s" / "308.5ms"; Gemini: "Please retry in 34.5s".
 RETRY_IN = re.compile(r"(?:try again|retry) in (?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?", re.IGNORECASE)
+
+# Records nothing until a tracer provider is set up (gatekeeper.tracing.start).
+tracer = trace.get_tracer("gatekeeper")
 
 # Which provider serves each model, and the .env name of its key. See MODELS.md for why these three.
 PROVIDERS: dict[str, tuple[str, str]] = {
@@ -477,8 +483,31 @@ def complete(
     trial: int = 0,
     tools: Tools | None = None,
 ) -> Completion:
-    """The one function the rest of Gatekeeper calls."""
+    """The one function the rest of Gatekeeper calls. Each call is a model-call span, cached calls too, so a free
+    replay from the cache still gives a full trace."""
     global _default_gateway
     if _default_gateway is None:
         _default_gateway = Gateway(DEFAULT_DB_PATH, OpenAICompatibleProvider())
-    return _default_gateway.complete(model, messages, temperature, max_tokens, trial, tools=tools)
+    attributes: dict[str, AttributeValue] = {
+        SpanAttributes.OPENINFERENCE_SPAN_KIND: OpenInferenceSpanKindValues.LLM.value,
+        SpanAttributes.LLM_MODEL_NAME: model,
+        SpanAttributes.INPUT_VALUE: json.dumps(messages),
+        SpanAttributes.INPUT_MIME_TYPE: OpenInferenceMimeTypeValues.JSON.value,
+        "gatekeeper.trial": trial,
+    }
+    with tracer.start_as_current_span(model, attributes=attributes) as span:
+        completion = _default_gateway.complete(model, messages, temperature, max_tokens, trial, tools=tools)
+        span.set_attributes(
+            {
+                SpanAttributes.OUTPUT_VALUE: completion.model_dump_json(include={"text", "tool_calls"}),
+                SpanAttributes.OUTPUT_MIME_TYPE: OpenInferenceMimeTypeValues.JSON.value,
+                SpanAttributes.LLM_TOKEN_COUNT_PROMPT: completion.input_tokens,
+                SpanAttributes.LLM_TOKEN_COUNT_COMPLETION: completion.output_tokens,
+                SpanAttributes.LLM_COST_TOTAL: 0.0
+                if completion.cached
+                else cost_usd(model, completion.input_tokens, completion.output_tokens),
+                "gatekeeper.cached": completion.cached,
+                "gatekeeper.retries": completion.retries,
+            }
+        )
+        return completion
