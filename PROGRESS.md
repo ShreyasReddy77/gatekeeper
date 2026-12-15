@@ -22,7 +22,10 @@
   -> 401 invalid key. Train tasks with communicate_info: 3 ['4'], 7 ['1628'], 11, 14, 23 (all numbers); 12/15/17/0/1
   have none, so past scores are unaffected. ANSWERED (his yes, 18:45): eval.py now sets `communicate_scoring=
   CommunicateScoring(scorer=SUBSTRING)` (G18, not committed yet). 30 tests pass.
-- RESTARTED ~18:50 with --trace, Phoenix up (new session; log:
+- DONE 19:45: no-human-wider pass^1 0.833 (5 of 6; 0,1,3,4,5 pass, 7 fails), records + conversations saved.
+  Taxonomy DONE -> NOTES.md 'Failure taxonomy, practice set' (5 failures: 3 simulator, 1 baggage allowance 17.2,
+  1 transfer 12.2). Shown to him 19:55 with the fix proposal; WAITING for his ok (see Next step 2).
+- (was) RESTARTED ~18:50 with --trace, Phoenix up (new session; log:
   `C:/Users/rambs/AppData/Local/Temp/claude/C--Gatekeeper/9c8e321a-ce68-440a-bbe4-99dc37905a2f/scratchpad/wider.log`,
   resume loop up to 6 attempts, 5 min apart). Old log of the killed run:
   `C:/Users/rambs/AppData/Local/Temp/claude/C--Gatekeeper/1e6fed6c-fdfb-4429-899a-880b3ddde805/scratchpad/wider.log`): `uv run python -m gatekeeper.eval --run
@@ -35,7 +38,10 @@
 1. When no-human-wider is done (data/runs/no-human-wider.jsonl exists): sub-agent reads its failures in
    no-human-wider.conversations.jsonl the same way; merge with taxonomy-first-9.md -> NOTES (type, count, example
    trace = session id `task <id> seed <seed>`).
-2. SHOW HIM the taxonomy + proposed fix, wait for ok.
+2. SHOWN (19:55). Proposed fix: code computes free bags from PROFILE membership x cabin x passengers (policy table)
+   and the graph rejects update_reservation_baggages whose nonfree != max(0, total - free), telling the agent why.
+   Caveat told to him: only 1 of 15 failures is this type, so before/after on the 15 can move at most ~1 conv.
+   Rec measurement: the 15 (plan) + task 17 k=3 again. Wait for his ok / choice.
 3. Fix, after-run (same 15 conversations' tasks/k, no human), numbers to NOTES + DECISIONS G19, GLOSSARY (session,
    span, trace, correct action denied), ARCHITECTURE. Code review (mattpocock-skills:code-review), PR, merge, close #5.
 

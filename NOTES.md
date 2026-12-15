@@ -93,3 +93,22 @@ if quota is short, cut k to 3 before cutting a setup.
   (17.1, reward 0): a false denial, which no metric counts yet. 9 conversations: a signal, not a result.
 - The review-all run was killed once by Claude Code (laptop low on memory) at 8/9; the re-run replayed the done
   conversations from the cache, except 15.2, which made 16 new calls (cause not checked yet).
+
+## Failure taxonomy, practice set (15 Dec 2026, ticket #5)
+15 conversations, no human: train 12/15/17 k=3 (`no-human-practice-traced`, 5/9) + train 0/1/3/4/5/7 k=1
+(`no-human-wider`, 5/6). 5 failed. Phoenix session for each = `task <id> seed <seed>`. Full reading:
+data/cache/taxonomy-first-9.md and taxonomy-wider.md (gitignored).
+
+| Type | Count | Conversations |
+|---|---|---|
+| Simulator / task error (ended on the confirmation; dropped "cheapest"; asked a scripted question one turn late) | 3 | 17.0, 15.2, 7.0 |
+| Agent misread policy -> wrong value in a write (Gold economy = 3 free bags, agent used 2) | 1 | 17.2 |
+| Agent transferred to a human before doing work the user had agreed to (simulator-provoked) | 1 | 12.2 |
+
+- 7.0: DB correct (all 5 gold writes), COMMUNICATE failed on "1628" = total paid on the 4 bookings before any change
+  (296+624+402+306). The simulator asked after 59XX6W was already cancelled; the agent's $2,076 was right for that
+  moment. Not an agent error.
+- Near-misses in passing runs: 3.0 first took the user's claimed membership (Gold) over the profile (Silver), then
+  corrected; 1.0 and 5.0 transferred to a human without need.
+- Honest reading: 3 of 5 failures are the simulator's. Each agent type has 1 failure: too few to call one "most
+  common". Baggage allowance has the most evidence (17.2 failed + 3.0 near-miss on the same membership row).
