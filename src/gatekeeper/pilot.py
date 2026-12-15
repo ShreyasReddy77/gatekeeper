@@ -10,18 +10,16 @@ from collections import Counter, defaultdict
 from functools import cache
 
 from pydantic import BaseModel
-from tau2 import TextRunConfig
 from tau2.data_model.message import AssistantMessage, ToolMessage, UserMessage
 from tau2.data_model.simulation import SimulationRun
 from tau2.domains.airline.environment import get_environment
 from tau2.environment.toolkit import ToolType
-from tau2.runner import get_tasks, run_tasks
 
-from gatekeeper.bridge import AGENT_NAME, UNPARSED, USER_NAME, RunPaused
+from gatekeeper.bridge import UNPARSED, RunPaused
+from gatekeeper.eval import SIMULATOR, run_trials
 from gatekeeper.llm import MODEL_PROVIDER
 
 CANDIDATES = ["gemini-3.5-flash-lite", "openai/gpt-oss-120b", "moonshotai/kimi-k3.1-pro"]
-SIMULATOR = "nvidia/nemotron-3.5-lightning-30b-a3b"
 # The first 3 practice tasks with a write action and no "communicate" fact. Write actions are what review setups
 # gate; a communicate fact would make tau2's scorer call gpt-5.5 outside our gateway.
 PILOT_TASKS = ["12", "15", "17"]
@@ -87,25 +85,6 @@ class Decision(BaseModel):
     setups: list[str]
     reviewer: str
     days: dict[str, float]  # Per provider: days of free quota the plan needs.
-
-
-def run_practice_tasks(agent_model: str, split: str, task_ids: list[str]) -> list[SimulationRun]:
-    """One trial of each task, run and scored by tau2, with every model call going through the gateway."""
-    config = TextRunConfig(
-        domain="airline",
-        task_split_name=split,
-        task_ids=task_ids,
-        agent=AGENT_NAME,
-        llm_agent=agent_model,
-        user=USER_NAME,
-        llm_user=SIMULATOR,
-        num_trials=1,
-        max_concurrency=1,  # One conversation at a time keeps the per-minute pacing simple.
-        max_retries=0,  # A retried conversation spends quota silently; a failure is reported instead.
-    )
-    tasks = get_tasks("airline", task_split_name=split, task_ids=task_ids)
-    results = run_tasks(config, tasks, console_display=False)
-    return sorted(results.simulations, key=lambda simulation: int(simulation.task_id))
 
 
 @cache
@@ -191,8 +170,9 @@ def provider_days(agent: str, reviewer: str, cost: ConversationCost, k: int, set
 def cheapest_reviewer(
     agent: str, cost: ConversationCost, k: int, setups: list[str], candidates: list[str]
 ) -> tuple[str, dict[str, float]]:
-    """The AI reviewer candidate whose plan needs the fewest days, and those days per provider."""
-    options = {model: provider_days(agent, model, cost, k, setups) for model in candidates}
+    """The AI reviewer candidate whose plan needs the fewest days, and those days per provider. Never the agent's own
+    model: a model reviewing its own actions shares its own blind spots."""
+    options = {model: provider_days(agent, model, cost, k, setups) for model in candidates if model != agent}
     reviewer = min(options, key=lambda model: max(options[model].values()))
     return reviewer, options[reviewer]
 
@@ -218,19 +198,19 @@ def reliability(reports: list[TaskReport]) -> float:
 
 
 def choose_agent(reports: dict[str, list[TaskReport]]) -> str | None:
-    """Among candidates that finished every task and call tools reliably: the highest total score, then the one
-    whose full plan needs the fewest days. None if no candidate qualifies (the pass condition fails: replan)."""
+    """Among candidates that finished every task, call tools reliably and whose plan fits the quota days: the highest
+    total score, then the fewest days. None if no candidate qualifies (the pass condition fails: replan)."""
+    plans = {model: decide(model, conversation_cost(runs), list(reports)) for model, runs in reports.items()}
     qualified = [
         model
         for model, runs in reports.items()
-        if reliability(runs) >= RELIABLE_SHARE and all(r.error is None for r in runs)
+        if reliability(runs) >= RELIABLE_SHARE and all(r.error is None for r in runs) and plans[model].go
     ]
     if not qualified:
         return None
 
     def rank(model: str) -> tuple[float, float]:
-        full = decide(model, conversation_cost(reports[model]), list(reports))
-        return sum(r.reward or 0.0 for r in reports[model]), -max(full.days.values())
+        return sum(r.reward or 0.0 for r in reports[model]), -max(plans[model].days.values())
 
     return max(qualified, key=rank)
 
@@ -272,19 +252,21 @@ def print_report(reports: dict[str, list[TaskReport]]) -> None:
 
     agent = choose_agent(reports)
     if agent is None:
-        print(f"\nNO GO: no candidate finished its tasks with tool calls >= {RELIABLE_SHARE:.0%} reliable. Replan.")
+        print(
+            f"\nNO GO: no candidate finished its tasks with tool calls >= {RELIABLE_SHARE:.0%} reliable and a plan"
+            f" that fits {QUOTA_DAYS} days of quota. Replan."
+        )
         return
     decision = decide(agent, conversation_cost(reports[agent]), list(reports))
-    verdict = "GO" if decision.go else "NO GO even after the cuts: replan"
     print(f"\nAgent model: {agent}. AI reviewer model: {decision.reviewer}.")
-    print(f"{verdict}: k={decision.k}, setups: {', '.join(decision.setups)}; days needed: {days_text(decision.days)}")
+    print(f"GO: k={decision.k}, setups: {', '.join(decision.setups)}; days needed: {days_text(decision.days)}")
 
 
 def main() -> None:
     reports: dict[str, list[TaskReport]] = {}
     try:
         for model in CANDIDATES:
-            simulations = run_practice_tasks(model, split="train", task_ids=PILOT_TASKS)
+            simulations = run_trials(model, "no human", split="train", task_ids=PILOT_TASKS, k=1)
             reports[model] = [task_report(model, simulation) for simulation in simulations]
     except RunPaused as error:
         print(error)

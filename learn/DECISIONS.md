@@ -112,3 +112,16 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Interview:** "The pilot said my plan needed four days of free quota, not two, so I made the run resumable
   and spent calendar time instead of cutting the test set in half. Then a slower but stronger free model solved
   2 of 3 practice tasks to Flash-Lite's 0, so I traded speed for a baseline worth reviewing."
+
+## G15 - Agent graph and eval records (14 Dec 2026, ticket #3)
+- **Chosen:** the LangGraph graph (propose -> review) runs inside `GatewayAgent`: one graph run = one agent turn,
+  and tau2 keeps the conversation loop, the tools and the scorer. Trial identity in the cache key = tau2's
+  per-trial seed (tau2 calls `agent.set_seed`). One trial record per conversation in `data/runs/<run>.jsonl`,
+  never overwritten. pass^k = tau2's own formula (per task C(c,k)/C(n,k), averaged). Tool accuracy = share of
+  actions run whose tool result was not an error. Review decisions ride on the assistant message's `raw_data`.
+- **Given up:** a graph that owns the whole conversation and runs tools itself (would re-implement tau2's
+  orchestrator, so scores would stop matching the leaderboard); trial index 0..k-1 as the cache key (tau2 never
+  passes it to the agent); SQLite or Supabase for records now (Supabase arrives in #6); a checkpointer (nothing
+  pauses until a human reviews, #4/#7).
+- **Interview:** "I put the agent graph inside the benchmark's agent slot, so the benchmark still runs the tools
+  and the scoring and my numbers stay comparable with everyone else's."

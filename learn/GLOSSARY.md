@@ -32,3 +32,7 @@ examples are made up to illustrate; real numbers come only from runs.
 | **The cut** | What the plan drops, in a fixed order, when the projected run does not fit the quota: k from 4 to 3, then the "review every write action" setup. | k=3, 3 setups: 4.08 days of Gemini quota. |
 | **Practice tasks** | Tasks used to build and tune the agent (tau2's "train" split, 30 tasks). | Tasks we look at while fixing a failure. |
 | **Test tasks** | Tasks kept aside for the final measured run (tau2's "test" split, 20 tasks). | Never looked at while tuning. |
+| **Trial record** | One line of JSON per conversation with everything a metric needs: actions proposed, reviews, actions run, reward, tokens, cost, time. | `data/runs/no-human-practice.jsonl`, 9 lines for 3 tasks x 3 trials. |
+| **Tool accuracy** | Share of the agent's actions that ran without a tool error (a tool's own refusal counts as an error). | A `get_reservation_details` that answers "reservation not found" counts against it. |
+| **Seed** | The number tau2 gives each trial so its randomness repeats; the gateway puts it in the cache key so each trial has its own cached replies. | Trial 2 of task 12 always gets the same seed, so a re-run replays it free. |
+| **State / node / edge (LangGraph)** | State: the typed dict passed through the graph. Node: a function that reads state and returns the keys it changes. Edge: which node runs next. | `propose` writes the model's proposed actions; the edge sends them to `review`. |

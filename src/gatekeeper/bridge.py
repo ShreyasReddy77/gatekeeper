@@ -1,12 +1,11 @@
-"""Plugs the gateway into tau2: an agent and a customer simulator whose every model call goes through
-Gateway.complete. tau2 still runs the conversation, the airline tools and the scorer (E2); only the one method
-that asks a model for the next message is replaced. Importing this module registers both with tau2's registry.
+"""Plugs the gateway into tau2: `ask` sends tau2's messages through Gateway.complete for the agent (see agent.py)
+and the customer simulator. tau2 still runs the conversation, the airline tools and the scorer (E2); only the one
+method that asks a model for the next message is replaced. Importing this module registers the simulator with tau2.
 """
 
 import json
 from typing import Any
 
-from tau2.agent.llm_agent import LLMAgent
 from tau2.data_model.message import AssistantMessage, Message, MultiToolMessage, ToolMessage, UserMessage
 from tau2.data_model.message import ToolCall as Tau2ToolCall
 from tau2.environment.tool import Tool
@@ -17,7 +16,6 @@ from tau2.utils.llm_utils import to_litellm_messages
 
 from gatekeeper.llm import DailyQuotaUsed, RateLimited, ToolCall, complete, paused
 
-AGENT_NAME = "gateway_agent"
 USER_NAME = "gateway_user"
 # The argument a tool call gets when the model's JSON could not be read. No airline tool takes it, so tau2's
 # environment answers "Error: ..." and the agent sees its mistake; the pilot counts these as malformed.
@@ -32,13 +30,15 @@ class RunPaused(NonRetryableError):
     next task; NonRetryableError is the one error that stops the whole run."""
 
 
-def ask(model: str, messages: list[Message], tools: list[Tool] | None) -> AssistantMessage:
-    """What tau2's own `generate` does, but through the gateway: tau2 messages in, a tau2 AssistantMessage out."""
+def ask(model: str, messages: list[Message], tools: list[Tool] | None, trial: int) -> AssistantMessage:
+    """What tau2's own `generate` does, but through the gateway: tau2 messages in, a tau2 AssistantMessage out.
+    trial is tau2's seed for this trial, so each trial gets its own cached answers (E4)."""
     try:
-        # shortcut: trial is always 0, so trials 2..k would replay trial 1 from the cache and inflate pass^k (E4);
-        # pass tau2's trial number through before any run with num_trials > 1 (#3).
         completion = complete(
-            model, provider_messages(messages), tools=[tool.openai_schema for tool in tools] if tools else None
+            model,
+            provider_messages(messages),
+            trial=trial,
+            tools=[tool.openai_schema for tool in tools] if tools else None,
         )
     except (DailyQuotaUsed, RateLimited) as error:
         raise RunPaused(paused(error)) from error
@@ -83,17 +83,6 @@ def tau2_tool_call(call: ToolCall) -> Tau2ToolCall:
     return Tau2ToolCall(id=call.id, name=call.name, arguments=arguments)
 
 
-class GatewayAgent(LLMAgent):
-    """tau2's LLMAgent (system prompt, policy, tools, stop rules) with its model call sent through the gateway."""
-
-    def _generate_next_message(self, message: Any, state: Any) -> AssistantMessage:
-        if isinstance(message, MultiToolMessage):
-            state.messages.extend(message.tool_messages)
-        else:
-            state.messages.append(message)
-        return ask(self.llm, state.system_messages + state.messages, self.tools)
-
-
 class GatewayUser(UserSimulator):
     """tau2's customer simulator (its instructions and stop rules) with its model call sent through the gateway."""
 
@@ -103,7 +92,7 @@ class GatewayUser(UserSimulator):
         elif isinstance(message, ToolMessage) or message.has_content() or message.is_tool_call():
             state.messages.append(message)
         # The simulator is a model playing the customer, so tau2 swaps the roles before asking it.
-        reply = ask(self.llm, state.system_messages + state.flip_roles(), self.tools)
+        reply = ask(self.llm, state.system_messages + state.flip_roles(), self.tools, trial=self.llm_args["seed"])
         tool_calls = reply.tool_calls and [call.model_copy(update={"requestor": "user"}) for call in reply.tool_calls]
         return UserMessage(
             role="user",
@@ -115,10 +104,4 @@ class GatewayUser(UserSimulator):
         )
 
 
-def create_gateway_agent(tools: list[Tool], domain_policy: str, **kwargs: Any) -> GatewayAgent:
-    """tau2 builds the agent through this factory for every conversation."""
-    return GatewayAgent(tools=tools, domain_policy=domain_policy, llm=kwargs["llm"])
-
-
-registry.register_agent_factory(create_gateway_agent, AGENT_NAME)
 registry.register_user(GatewayUser, USER_NAME)
