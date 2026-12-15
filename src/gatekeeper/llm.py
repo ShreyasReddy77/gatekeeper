@@ -127,7 +127,7 @@ class Completion(BaseModel):
     output_tokens: int
     cached: bool
     retries: list[str]  # The error behind each retry ("RateLimited" = 429, "Overloaded" = 503/504); [] from the cache.
-    latency_ms: float  # What the first call waited, backoff included, even when this answer is replayed from the cache.
+    latency_ms: float  # What the answering call took (no pacing or backoff waits) the first time, even when this answer is replayed from the cache.
 
 
 class CallLogRow(BaseModel):
@@ -250,6 +250,7 @@ class Gateway:
                 attempts += 1
                 self._pace(model, estimate_tokens(messages, tools))
                 sent = self.clock()
+                asked = time.perf_counter()  # Latency is the answering call only: no pacing or backoff waits.
                 try:
                     reply = self.provider(model, messages, temperature, max_tokens, tools)
                     self.sent.setdefault(model, []).append((sent, reply.input_tokens + reply.output_tokens))
@@ -264,7 +265,7 @@ class Gateway:
             if not reply.text.strip() and not reply.tool_calls:
                 raise EmptyReply(f"{model} returned no text and no tool call")
             cost = cost_usd(model, reply.input_tokens, reply.output_tokens)
-            latency_ms = (time.perf_counter() - start) * 1000
+            latency_ms = (time.perf_counter() - asked) * 1000
         except Exception as error:
             # Any failure (429/503/504 after the last try, auth, timeout, empty reply, budget) still gets a row.
             self._log(model, trial, 0, 0, start, cost=0.0, cached=False, attempts=attempts, error=repr(error))

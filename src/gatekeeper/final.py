@@ -17,7 +17,7 @@ from pathlib import Path
 import psycopg
 from dotenv import load_dotenv
 from psycopg import sql
-from tau2.data_model.simulation import SimulationRun
+from tau2.data_model.simulation import SimulationRun, TerminationReason
 from tau2.domains.airline.environment import get_tasks_split
 
 from gatekeeper.agent import ReviewSetup
@@ -31,6 +31,7 @@ K = 3  # G14: the headline is pass^3.
 # No human first (E6); each later setup replays its cached calls up to the first action it treats differently.
 SETUPS: list[ReviewSetup] = ["no human", "review only money actions", "review every write action", "AI reviewer"]
 BUSY_WAIT_SECONDS = 600
+INFRA_TRIES = 3  # Runs of a setup that may end with infrastructure errors before the command gives up.
 RESULTS_SQL = Path(__file__).resolve().parents[2] / "sql" / "results.sql"
 
 
@@ -47,6 +48,8 @@ class SetupResult(Metrics):
 def used_test_tasks(runs_dir: Path) -> dict[str, list[str]]:
     """Test tasks found in the files of runs made before the final run, by file name. The final run's own files
     (final-*) are skipped, so a resumed final run passes."""
+    # shortcut: a test-split eval stopped before it saved leaves only cache rows, which hold no task id, so this
+    # cannot see it; fine while eval --split test has never been run, add a run log if it ever is.
     used = {}
     for path in sorted(runs_dir.glob("*.jsonl")):
         if path.name.startswith("final-"):
@@ -59,20 +62,39 @@ def used_test_tasks(runs_dir: Path) -> dict[str, list[str]]:
 
 
 def run_until_done(setup: ReviewSetup) -> list[SimulationRun]:
-    """All test tasks x K under one setup. Each restart after a busy wait replays the finished part from the cache."""
+    """All test tasks x K under one setup. Each restart after a busy wait replays the finished part from the cache.
+    A conversation that tau2 ended with an infrastructure error (a timeout, a dropped connection) is a failure of
+    the network, not of the agent: it is retried, and after INFRA_TRIES the command stops rather than save it."""
+    infra_tries = 0
+    # shortcut: a NIM outage that never ends loops here forever; stop it with Ctrl+C, the cache keeps the work.
     while True:
         try:
-            return run_trials(AGENT, setup, "test", sorted(TEST_TASKS, key=int), K)
+            simulations = run_trials(AGENT, setup, "test", sorted(TEST_TASKS, key=int), K)
         except RunPaused as error:
             if isinstance(error.__cause__, DailyQuotaUsed):
                 print(error)
                 raise SystemExit(1) from error
             print(f"{error.__cause__!r}\nProvider busy: waiting {BUSY_WAIT_SECONDS // 60} min, then resuming.")
             time.sleep(BUSY_WAIT_SECONDS)
+            continue
+        broken = [s for s in simulations if s.termination_reason == TerminationReason.INFRASTRUCTURE_ERROR]
+        if not broken:
+            return simulations
+        infra_tries += 1
+        errors = sorted({(s.info or {}).get("error_type", "?") for s in broken})
+        if infra_tries == INFRA_TRIES:
+            raise SystemExit(
+                f"{len(broken)} conversations still end in {errors} after {INFRA_TRIES} tries; nothing saved."
+            )
+        print(f"{len(broken)} conversations ended in {errors}: waiting {BUSY_WAIT_SECONDS // 60} min, then retrying.")
+        time.sleep(BUSY_WAIT_SECONDS)
 
 
 def setup_result(setup: ReviewSetup, records: list[TrialRecord]) -> SetupResult:
     measured = metrics(records)
+    # metrics() takes k from the fewest trials any task has: a short file would publish pass^2 as the headline.
+    if (measured.tasks, measured.k, measured.conversations) != (len(TEST_TASKS), K, len(TEST_TASKS) * K):
+        raise ValueError(f"{setup}: {measured.tasks} tasks x k={measured.k}, expected {len(TEST_TASKS)} x k={K}")
     pass_1_low, pass_1_high = pass_hat_ci(records, 1)
     pass_k_low, pass_k_high = pass_hat_ci(records, measured.k)
     return SetupResult(
@@ -89,6 +111,7 @@ def publish(results: list[SetupResult]) -> None:
     """Creates the result table and its read-only policy if missing, then writes one row per setup, replacing the
     setup's old row, so publishing again is safe."""
     columns = list(SetupResult.model_fields)
+    # Built from the model's fields, so the column list cannot drift from SetupResult; psycopg quotes every name.
     upsert = sql.SQL("INSERT INTO setup_results ({}) VALUES ({}) ON CONFLICT (setup) DO UPDATE SET {}").format(
         sql.SQL(", ").join(map(sql.Identifier, columns)),
         sql.SQL(", ").join(map(sql.Placeholder, columns)),

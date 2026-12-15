@@ -204,6 +204,12 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Found while building:** time per conversation was tau2's clock, so every replayed call (a resume, or a setup
   replaying no human's calls) counted at cache speed. The cache now keeps each call's first latency and records sum
   model-call latency (tool time, a few ms, left out). Old cache rows replay as 0 ms; test tasks are all new rows.
+  Latency is the answering call only: free-tier pacing and 429/503 backoff (up to 120 s) are not the agent's speed.
+- **Found in review:** tau2 turns a timeout or dropped connection into an `infrastructure_error` conversation with
+  reward None, which would be saved for good as an agent failure. The final run retries those (3 tries, 10 min
+  apart) and saves nothing while any remain; it also refuses to publish a setup that is not 20 tasks x k=3.
+  Caveat for the write-up: a bootstrap over 20 tasks runs a little narrow, and gives a zero-width interval when
+  every task scores the same.
 - **Supabase:** `sql/results.sql`, one row per setup, upsert on `setup`. This project grants new tables to no API
   role, so the file grants anon SELECT only, plus RLS with one select policy. Checked: anon GET 200, POST and DELETE 401.
 - **Given up:** a Wilson interval (one formula, wrong here); per-trial rows in Supabase (nothing in #9 needs them).

@@ -1,16 +1,18 @@
 # Progress
 
-## Chunk: Ticket #6 final run + Supabase (built, branch ticket-6-final-run, not merged)
+## Chunk: Ticket #6 final run + Supabase (built, reviewed, merged; run not started)
 - Built 15 Dec (commits d331694, 9d9ff47): `uv run python -m gatekeeper.final` (4 setups, k=3, test seal, bootstrap
   CI, 10-min busy wait, upsert to Supabase `setup_results`). Time per conversation now = model time with each call's
   first latency kept in the cache (G21). Supabase table created and checked: anon GET 200, POST/DELETE 401; empty.
 - Seal checked: no test task in any earlier data/runs file.
+- Reviewed (15 Dec, standards + spec): fixed infra-error conversations being saved as failures (now retried),
+  added a 20 x k=3 completeness check before publish, latency now excludes pacing/backoff, SQL-vs-model test.
+  41 tests pass. Merged to main.
 
 ## Next step
-1. Code review (`mattpocock-skills:code-review` since 523af06) if not yet done; commit fixes; push, PR, merge.
-2. He starts the run in his own PowerShell window (1-2 days, laptop on AC, other apps closed):
+1. He starts the run in his own PowerShell window (1-2 days, laptop on AC, other apps closed):
    `uv run python -m gatekeeper.final`. A daily-quota stop: run the same command again later.
-3. After it finishes: real numbers into NOTES.md (with the command), close #6, then #9.
+2. After it finishes: real numbers into NOTES.md (with the command), close #6, then #9.
 
 ## Laptop power (15 Dec, his request)
 - Sleep on AC set to Never for long runs (was 10 min). When the project ships, restore:

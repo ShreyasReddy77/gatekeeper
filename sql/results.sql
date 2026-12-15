@@ -4,7 +4,7 @@ create table if not exists setup_results (
   setup text primary key,
   tasks integer not null,
   k integer not null,
-  conversations integer not null,  -- The run count.
+  conversations integer not null,  -- Conversations measured (tasks x k): the run count the spec asks for.
   pass_1 double precision not null,
   pass_1_low double precision not null,
   pass_1_high double precision not null,
