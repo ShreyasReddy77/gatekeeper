@@ -6,7 +6,7 @@ Planned shape (updated 15 Dec 2026; built so far: `llm.py`, `bridge.py`, `pilot.
 flowchart LR
     subgraph Eval["Eval (local)"]
         RUN["tau2 runner<br/>(customer simulator, scorer)"]
-        GRAPH["agent graph<br/>propose -> review gate<br/>-> ideal / AI reviewer"]
+        GRAPH["agent graph<br/>propose -> policy check -> review gate<br/>-> ideal / AI reviewer"]
         RUN --> GRAPH
     end
     GRAPH --> LLM["llm.py gateway<br/>(NVIDIA NIM / Gemini / Groq,<br/>cache, pacing, $0 cap)"]
@@ -36,6 +36,8 @@ Dropped 15 Dec (G16, D56): the live FastAPI backend, MCP server, Postgres checkp
   whose escalations go to the ideal reviewer. A denied action never reaches tau2: the agent gets a "denied"
   tool result and proposes again, at most 3 times per turn. Every proposed write the ideal reviewer would deny is
   flagged as a mistake. Proposals, reviews, mistakes and model calls are saved on the reply for the records (G17).
+  Before any review, a policy check (`baggage_error`, G19) blocks a bag update whose paid bags break the policy's
+  allowance table; the agent gets the reason as the tool result, in every setup.
 - **eval.py (built, tickets #3, #5):** runs tasks x k trials under one setup through tau2's runner and scorer and
   writes one trial record per conversation to `data/runs/<run>.jsonl` and tau2's full conversations (messages and
   scorer detail) to `<run>.conversations.jsonl` (never overwritten). `--trace` sends the run to Phoenix.

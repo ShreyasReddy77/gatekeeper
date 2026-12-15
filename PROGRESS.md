@@ -33,12 +33,25 @@
   check data/runs/no-human-wider.jsonl exists; if not, re-run that command (cache replays the done part).
 - Phoenix: `uvx --from arize-phoenix phoenix serve` (http://localhost:6006); projects = run names.
 
+- 15 Dec (after clear): he said OK to the fix. BUILT + committed d4de10e: `baggage_error`/`checked` in agent.py
+  (FREE_BAGS table; reads latest reservation + user tool results; blocks in every setup before review; GUARDRAIL span
+  "policy check"; shortcut: passes unchecked if records not read yet). Verified formula on all 5 gold baggage actions
+  in tasks.json (12,17,21,22,33) using cabin after gold flight changes. 31 tests pass. b17b815 = wider run records.
+- AFTER-RUN started in background (log: scratchpad of session 5f5222cf.../fix.log): runs `no-human-practice-fix`
+  (12 15 17 k=3) then `no-human-wider-fix` (0 1 3 4 5 7 k=1), --trace. Cache replays every conversation where the
+  check never fires, so only changed conversations cost calls. If cleared: check data/runs/*-fix.jsonl; re-run same
+  commands if missing (cache replays done part).
+
+- AFTER-RUN DONE: 10/15 -> 11/15 (practice 0.556 -> 0.667, wider 0.833 -> 0.833); only 17.2 flipped; 5 new calls.
+  Docs done: NOTES 'Fix: policy check...', DECISIONS G19, GLOSSARY policy check, ARCHITECTURE. Committed.
+  Remaining: code review (mattpocock-skills:code-review vs main), PR, merge, close #5.
+
 ## Next step
 0. Phoenix must be running for traced runs: check `curl http://localhost:6006`; if down, start it in background.
 1. When no-human-wider is done (data/runs/no-human-wider.jsonl exists): sub-agent reads its failures in
    no-human-wider.conversations.jsonl the same way; merge with taxonomy-first-9.md -> NOTES (type, count, example
    trace = session id `task <id> seed <seed>`).
-2. SHOWN (19:55). Proposed fix: code computes free bags from PROFILE membership x cabin x passengers (policy table)
+2. APPROVED (his ok after clear) and built. Was: SHOWN (19:55). Proposed fix: code computes free bags from PROFILE membership x cabin x passengers (policy table)
    and the graph rejects update_reservation_baggages whose nonfree != max(0, total - free), telling the agent why.
    Caveat told to him: only 1 of 15 failures is this type, so before/after on the 15 can move at most ~1 conv.
    Rec measurement: the 15 (plan) + task 17 k=3 again. Wait for his ok / choice.

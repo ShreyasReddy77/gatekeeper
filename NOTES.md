@@ -112,3 +112,17 @@ data/cache/taxonomy-first-9.md and taxonomy-wider.md (gitignored).
   corrected; 1.0 and 5.0 transferred to a human without need.
 - Honest reading: 3 of 5 failures are the simulator's. Each agent type has 1 failure: too few to call one "most
   common". Baggage allowance has the most evidence (17.2 failed + 3.0 near-miss on the same membership row).
+
+## Fix: policy check on bag updates, before / after (15 Dec 2026, ticket #5, G19)
+Same 15 conversations (same tasks, k, seeds), no human; only the code changed.
+| run | before | after | new model calls |
+|---|---|---|---|
+| train 12/15/17, k=3 | pass^1 0.556 (5/9), pass^3 0 | pass^1 0.667 (6/9), pass^3 0 | 5 |
+| train 0/1/3/4/5/7, k=1 | pass^1 0.833 (5/6) | pass^1 0.833 (5/6) | 0 |
+| all 15 | 10/15 | 11/15 | 5 |
+- Only 17.2 changed (0 -> 1). The check blocked `update_reservation_baggages(total 3, nonfree 1)` ("gold, economy,
+  1 passenger: 3 free"), using the cabin from the flight change's result (the reservation started in basic economy).
+  The agent told the customer "$209, not $259", got a new yes and sent `nonfree 0`. It passed on 3 other bag updates.
+- Every other conversation replayed from the cache: the check only changes a conversation where it fires.
+- Read with care: one conversation moved, on a failure type with one example. It shows the check works when the
+  model misreads the table; it does not show how often the model does.

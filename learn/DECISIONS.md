@@ -166,3 +166,18 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   words ("four") would fail substring; we report scores as "tau2 airline, substring communicate scoring".
 - **Interview:** "The benchmark's scorer itself called a paid model; I switched to its original substring rule,
   which checks numeric facts exactly and makes every score free and repeatable."
+
+## G19 - Fix for the taxonomy: a code check on bag updates (15 Dec 2026, ticket #5)
+- **Found:** 15 practice conversations, 5 failures: 3 simulator, 1 baggage allowance (17.2: Gold economy = 3 free,
+  agent used 2), 1 early transfer (12.2). Baggage had the most evidence (also the 3.0 near-miss on membership).
+- **Options:** (a) a prompt rule "read the allowance table carefully": cheap, but the model already has the table and
+  misread it; (b) a deterministic check in the graph: free bags = policy table[membership][cabin] x passengers, from
+  the reservation and user records the tools returned, block `update_reservation_baggages` if nonfree != max(0,
+  total - free) and tell the agent why; (c) a fix for the simulator failures: not ours to fix. **Chosen: (b)** (his ok).
+  Runs in every setup before any reviewer, so it costs a human nothing. Checked against all 5 gold bag updates in
+  tasks.json: it agrees with each (task 17 needs the cabin after the flight change, so it reads the latest record).
+- **Result:** 10/15 -> 11/15 on the same conversations; only 17.2 changed (NOTES). 5 new model calls.
+- **Given up:** an update made before the records were read passes unchecked (shortcut in code); bookings are not
+  checked (no failure needs it); the table is copied from the policy, so a policy change needs a code change.
+- **Interview:** "When the model got policy arithmetic wrong, I didn't ask it to try harder: I moved the arithmetic
+  into code that checks the write before it runs, and measured it on the same seeded conversations."
