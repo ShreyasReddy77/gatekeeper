@@ -1,6 +1,15 @@
 # Progress
 
-## Chunk: Ticket #3 agent graph + eval, no human (14 Dec 2026)
+## Chunk: Ticket #4 review setups (15 Dec 2026), branch `ticket-4-review-setups`
+- 15 Dec: plan `learn/plans/slice-03.md` WRITTEN and shown. ANSWERED (he ran /implement #4): Q1 YES drop interrupt +
+  checkpointer; Q2 YES AI reviewer = Gemini 3.5 Flash-Lite. BUILDING now. Do not re-derive: the plan's
+  "Facts found" holds the tau2 facts (WRITE tools from tau2's tool types, factory gets `task`, 7 no-gold tasks).
+- On ok: build per the plan (needs_review via tau2 tool types + MONEY set; Reviewer(action, messages); ideal
+  reviewer from task gold; AI reviewer via gateway; deny -> tool result + re-propose, cap 3; record mistake flags;
+  metrics; tests), then rebuild no-human records from cache, run 3 setups on 12/15/17 k=3, review, docs, PR.
+- Read on resume for this chunk: learn/plans/slice-03.md, agent.py, eval.py, metrics.py, bridge.py (ask).
+
+## Previous chunk: Ticket #3 agent graph + eval, no human (14 Dec 2026, DONE)
 
 He ran `/mattpocock-skills:implement` on #3 (= ok to plan slice-02). Branch `ticket-3-agent-eval`, code COMMITTED.
 ### Built (ruff, format, mypy strict OK; pytest 18 passed)

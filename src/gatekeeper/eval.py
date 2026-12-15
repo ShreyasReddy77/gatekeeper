@@ -1,7 +1,7 @@
 """Runs tasks x k trials under one review setup through tau2's runner and scorer, saves one trial record per
 conversation and prints the metrics:
 
-    uv run python -m gatekeeper.eval --run no-human-practice --setup "no human" --split train --tasks 12 15 17 -k 3
+    uv run python -m gatekeeper.eval --run money-practice --setup "review only money actions" --split train --tasks 12 15 17 -k 3
 
 A daily quota stops the run with a message; the same command run again replays the done calls from the cache and
 continues. Records go to data/runs/<run>.jsonl once the whole run has finished, and an existing file is never
@@ -17,7 +17,7 @@ from tau2.data_model.message import AssistantMessage, ToolMessage, UserMessage
 from tau2.data_model.simulation import SimulationRun
 from tau2.runner import get_tasks, run_tasks
 
-from gatekeeper.agent import AGENT_NAME, Review, ReviewSetup
+from gatekeeper.agent import AGENT_NAME, ModelCall, Review, ReviewSetup
 from gatekeeper.bridge import USER_NAME, RunPaused
 from gatekeeper.llm import cost_usd
 from gatekeeper.metrics import TrialRecord, metrics, print_metrics
@@ -48,19 +48,34 @@ def run_trials(agent_model: str, setup: ReviewSetup, split: str, task_ids: list[
 
 
 def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup) -> TrialRecord:
-    # Only messages made by bridge.ask carry raw_data with "cached": tau2's fixed greeting is not a model call, and
-    # tool results have no raw_data at all.
-    calls = [
+    # Agent turns carry their model calls (denied proposals included) in raw_data["agent_calls"], and AI reviews carry
+    # their own; the simulator's messages are one call each. tau2's fixed greeting is not a model call, and tool
+    # results have no raw_data at all.
+    agent = [
         m
         for m in simulation.messages
-        if isinstance(m, AssistantMessage | UserMessage) and isinstance(m.raw_data, dict) and "cached" in m.raw_data
+        if isinstance(m, AssistantMessage) and isinstance(m.raw_data, dict) and "agent_calls" in m.raw_data
     ]
-    agent = [m for m in calls if isinstance(m, AssistantMessage)]
-    simulator = [m for m in calls if isinstance(m, UserMessage)]
+    simulator = [
+        m
+        for m in simulation.messages
+        if isinstance(m, UserMessage) and isinstance(m.raw_data, dict) and "cached" in m.raw_data
+    ]
+    reviews = [Review.model_validate(review) for m in agent for review in m.raw_data["reviews"]]
+    agent_calls = [ModelCall.model_validate(call) for m in agent for call in m.raw_data["agent_calls"]]
+    reviewer_calls = [review.call for review in reviews if review.call]
+    simulator_calls = [
+        ModelCall(
+            model=SIMULATOR,
+            cached=m.raw_data["cached"],
+            input_tokens=m.usage["prompt_tokens"],
+            output_tokens=m.usage["completion_tokens"],
+        )
+        for m in simulator
+    ]
+    calls = agent_calls + reviewer_calls + simulator_calls
     tool_error = {m.id: m.error for m in simulation.messages if isinstance(m, ToolMessage)}
     actions = [action for m in agent for action in m.tool_calls or []]
-    agent_tokens = [sum(m.usage[key] for m in agent) for key in ("prompt_tokens", "completion_tokens")]
-    simulator_tokens = [sum(m.usage[key] for m in simulator) for key in ("prompt_tokens", "completion_tokens")]
     return TrialRecord(
         task_id=simulation.task_id,
         trial=simulation.trial,
@@ -69,20 +84,23 @@ def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup
         agent_model=agent_model,
         simulator_model=SIMULATOR,
         actions_proposed=[action for m in agent for action in m.raw_data["proposed"]],
-        reviews=[Review.model_validate(review) for m in agent for review in m.raw_data["reviews"]],
-        # An action with no tool result never ran: the conversation stopped first.
+        reviews=reviews,
+        mistakes=[action_id for m in agent for action_id in m.raw_data["mistakes"]],
+        # An action with no tool result never ran: it was denied or the conversation stopped first.
         actions_run=[action for action in actions if action.id in tool_error],
         tool_errors=sum(tool_error.get(action.id) is True for action in actions),
         reward=simulation.reward_info.reward if simulation.reward_info else None,
         termination=simulation.termination_reason.value,
         error=(simulation.info or {}).get("error_type"),
-        agent_input_tokens=agent_tokens[0],
-        agent_output_tokens=agent_tokens[1],
-        simulator_input_tokens=simulator_tokens[0],
-        simulator_output_tokens=simulator_tokens[1],
+        agent_input_tokens=sum(call.input_tokens for call in agent_calls),
+        agent_output_tokens=sum(call.output_tokens for call in agent_calls),
+        simulator_input_tokens=sum(call.input_tokens for call in simulator_calls),
+        simulator_output_tokens=sum(call.output_tokens for call in simulator_calls),
+        reviewer_input_tokens=sum(call.input_tokens for call in reviewer_calls),
+        reviewer_output_tokens=sum(call.output_tokens for call in reviewer_calls),
         model_calls=len(calls),
-        cached_calls=sum(m.raw_data["cached"] for m in calls),
-        cost_usd=cost_usd(agent_model, *agent_tokens) + cost_usd(SIMULATOR, *simulator_tokens),
+        cached_calls=sum(call.cached for call in calls),
+        cost_usd=sum(cost_usd(call.model, call.input_tokens, call.output_tokens) for call in calls),
         # shortcut: a run resumed after a quota stop times the replayed part at cache speed, so its seconds are
         # too low; take the time from a run that never stopped, or sum llm_calls.latency_ms if one must count.
         seconds=simulation.duration,

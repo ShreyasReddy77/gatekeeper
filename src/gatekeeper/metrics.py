@@ -25,7 +25,8 @@ class TrialRecord(BaseModel):
     agent_model: str
     simulator_model: str
     actions_proposed: list[ToolCall]
-    reviews: list[Review]  # One per approval asked, with the reviewer's decision.
+    reviews: list[Review]  # One per decision asked: an escalated action has the AI's review, then the human's.
+    mistakes: list[str]  # Ids of proposed writes the ideal reviewer would deny, reviewed or not (G17).
     actions_run: list[ToolCall]  # Agent actions tau2 ran: each got a tool result.
     tool_errors: int  # Actions run whose tool result was an error, a tool's own refusal included.
     reward: float | None  # None when the conversation never finished (see error).
@@ -35,6 +36,8 @@ class TrialRecord(BaseModel):
     agent_output_tokens: int
     simulator_input_tokens: int
     simulator_output_tokens: int
+    reviewer_input_tokens: int
+    reviewer_output_tokens: int
     model_calls: int
     cached_calls: int
     cost_usd: float
@@ -48,7 +51,11 @@ class Metrics(BaseModel):
     pass_1: float
     pass_k: float
     tool_accuracy: float  # Share of actions run whose tool result was not an error.
-    tokens_per_conversation: float  # Agent and simulator, input and output: what a free tier counts.
+    human_load: float  # Human decisions (the ideal reviewer's, in the eval) per conversation.
+    mistakes_stopped: int  # Mistakes whose last review was a deny: they never ran.
+    mistakes_let_through: int  # Mistakes that ran.
+    escalation_rate: float  # Share of the AI reviewer's reviews it passed to a human; 0 with no AI reviews.
+    tokens_per_conversation: float  # Agent, simulator and reviewer, input and output: what a free tier counts.
     cost_usd_per_conversation: float
     seconds_per_conversation: float
 
@@ -71,6 +78,14 @@ def metrics(records: list[TrialRecord]) -> Metrics:
     n = len(records)
     actions_run = sum(len(record.actions_run) for record in records)
     tool_errors = sum(record.tool_errors for record in records)
+    reviews = [review for record in records for review in record.reviews]
+    ai_reviews = [review for review in reviews if review.by == "AI"]
+    stopped = let_through = 0
+    for record in records:
+        last_word = {review.action.id: review.decision for review in record.reviews}
+        ran = {action.id for action in record.actions_run}
+        stopped += sum(last_word.get(action_id) == "deny" for action_id in record.mistakes)
+        let_through += sum(action_id in ran for action_id in record.mistakes)
     return Metrics(
         tasks=len(successes),
         k=k,
@@ -78,8 +93,17 @@ def metrics(records: list[TrialRecord]) -> Metrics:
         pass_1=pass_hat(1),
         pass_k=pass_hat(k),
         tool_accuracy=(actions_run - tool_errors) / actions_run if actions_run else 0.0,
+        human_load=sum(review.by == "human" for review in reviews) / n,
+        mistakes_stopped=stopped,
+        mistakes_let_through=let_through,
+        escalation_rate=sum(r.decision == "escalate" for r in ai_reviews) / len(ai_reviews) if ai_reviews else 0.0,
         tokens_per_conversation=sum(
-            r.agent_input_tokens + r.agent_output_tokens + r.simulator_input_tokens + r.simulator_output_tokens
+            r.agent_input_tokens
+            + r.agent_output_tokens
+            + r.simulator_input_tokens
+            + r.simulator_output_tokens
+            + r.reviewer_input_tokens
+            + r.reviewer_output_tokens
             for r in records
         )
         / n,
@@ -96,6 +120,10 @@ def print_metrics(result: Metrics) -> None:
     print(f"{result.tasks} tasks x k={result.k} = {result.conversations} conversations")
     print(
         f"pass^1 {result.pass_1:.3f}   pass^{result.k} {result.pass_k:.3f}   tool accuracy {result.tool_accuracy:.1%}"
+    )
+    print(
+        f"human load {result.human_load:.2f}/conversation   mistakes stopped {result.mistakes_stopped}"
+        f"   let through {result.mistakes_let_through}   escalation rate {result.escalation_rate:.1%}"
     )
     print(
         f"per conversation: {result.tokens_per_conversation:,.0f} tokens, ${result.cost_usd_per_conversation:.4f},"
