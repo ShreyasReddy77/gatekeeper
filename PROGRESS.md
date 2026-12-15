@@ -44,7 +44,9 @@
 
 - AFTER-RUN DONE: 10/15 -> 11/15 (practice 0.556 -> 0.667, wider 0.833 -> 0.833); only 17.2 flipped; 5 new calls.
   Docs done: NOTES 'Fix: policy check...', DECISIONS G19, GLOSSARY policy check, ARCHITECTURE. Committed.
-  Remaining: code review (mattpocock-skills:code-review vs main), PR, merge, close #5.
+  Code review DONE; fixed: blocked actions kept in records + counted as denials (metrics), malformed args pass to
+  tau2, guardrail span helper, rename policy_error, G18->G5 refs, session ids in NOTES, G20 tracing. -fix records
+  rebuilt from cache. Remaining: PR, merge, close #5. Skipped: llm.py cost recomputed in span (minor).
 
 ## Next step
 0. Phoenix must be running for traced runs: check `curl http://localhost:6006`; if down, start it in background.

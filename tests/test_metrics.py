@@ -137,3 +137,13 @@ def test_a_correct_action_the_ai_reviewer_denied_counts_once_however_often_it_wa
     result = metrics([denied])
 
     assert (result.correct_actions_denied, result.mistakes_stopped) == (1, 1)
+
+
+def test_a_mistake_the_policy_check_blocked_is_stopped_without_a_review() -> None:
+    blocked = record("1", 0, 1.0).model_copy(
+        update={"actions_proposed": [action("m"), action("c")], "mistakes": ["m"], "blocked": ["m", "c"]}
+    )
+
+    result = metrics([blocked])
+
+    assert (result.human_load, result.mistakes_stopped, result.correct_actions_denied) == (0.0, 1, 1)

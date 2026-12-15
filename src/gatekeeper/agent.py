@@ -121,11 +121,7 @@ class AIReviewer:
 
 def approval(reviewer: Reviewer, action: ToolCall, messages: list[Message], trial: int) -> Review:
     """One approval, traced: the action in, the decision out. The AI reviewer's model call nests inside it."""
-    attributes = {
-        SpanAttributes.OPENINFERENCE_SPAN_KIND: OpenInferenceSpanKindValues.GUARDRAIL.value,
-        SpanAttributes.INPUT_VALUE: f"{action.name} {json.dumps(action.arguments)}",
-    }
-    with tracing.tracer.start_as_current_span("approval", attributes=attributes) as span:
+    with tracing.guardrail("approval", action) as span:
         review = reviewer(action, messages, trial)
         span.set_attributes({SpanAttributes.OUTPUT_VALUE: review.decision, "gatekeeper.reviewer": review.by})
         return review
@@ -135,38 +131,41 @@ def baggage_error(action: ToolCall, messages: list[Message]) -> str | None:
     """Why a bag update charges the wrong number of bags, or None. The allowance comes from the policy table and the
     latest reservation and user records the tools returned in this conversation, not from the model's memory (G19).
     shortcut: an update made before both records were read passes unchecked; require the reads if runs show that."""
-    records = []
-    for message in messages:
-        if isinstance(message, ToolMessage) and not message.error and (message.content or "").startswith("{"):
-            records.append(json.loads(message.content or ""))
     args = action.arguments
-    reservation = next((r for r in reversed(records) if r.get("reservation_id") == args["reservation_id"]), None)
-    user = reservation and next(
+    total, nonfree = args.get("total_baggages"), args.get("nonfree_baggages")
+    if not isinstance(total, int) or not isinstance(nonfree, int):
+        return None  # A malformed call goes on to tau2, which returns the error to the agent as text (D5).
+    # Every airline tool result that is one record (a reservation, a user) is a JSON object.
+    records = [
+        json.loads(message.content)
+        for message in messages
+        if isinstance(message, ToolMessage) and not message.error and message.content and message.content[0] == "{"
+    ]
+    reservation = next((r for r in reversed(records) if r.get("reservation_id") == args.get("reservation_id")), None)
+    if reservation is None:
+        return None
+    user = next(
         (r for r in reversed(records) if r.get("user_id") == reservation["user_id"] and "membership" in r), None
     )
-    if not reservation or not user:
+    if user is None:
         return None
     passengers = len(reservation["passengers"])
     free = FREE_BAGS[user["membership"]][reservation["cabin"]] * passengers
-    paid = max(0, args["total_baggages"] - free)
-    if args["nonfree_baggages"] == paid:
+    paid = max(0, total - free)
+    if nonfree == paid:
         return None
     return (
         f"Not run: a {user['membership']} member's {reservation['cabin']} reservation with {passengers} passenger(s)"
-        f" has {free} free checked bags, so {args['total_baggages']} bags means nonfree_baggages={paid}, not"
-        f" {args['nonfree_baggages']}. Tell the customer the corrected price and get their confirmation again."
+        f" has {free} free checked bags, so {total} bags means nonfree_baggages={paid}, not {nonfree}."
+        " Tell the customer the corrected price and get their confirmation again."
     )
 
 
-def checked(action: ToolCall, messages: list[Message]) -> str | None:
-    """The policy check, traced as a guardrail when it applies: the action in, "pass" or the error out."""
+def policy_error(action: ToolCall, messages: list[Message]) -> str | None:
+    """The policy check, traced as a guardrail when it applies: why the action may not run, or None."""
     if action.name != "update_reservation_baggages":
         return None
-    attributes = {
-        SpanAttributes.OPENINFERENCE_SPAN_KIND: OpenInferenceSpanKindValues.GUARDRAIL.value,
-        SpanAttributes.INPUT_VALUE: f"{action.name} {json.dumps(action.arguments)}",
-    }
-    with tracing.tracer.start_as_current_span("policy check", attributes=attributes) as span:
+    with tracing.guardrail("policy check", action) as span:
         error = baggage_error(action, messages)
         span.set_attribute(SpanAttributes.OUTPUT_VALUE, error or "pass")
         return error
@@ -187,6 +186,7 @@ class Turn(TypedDict, total=False):
     proposals: list[AssistantMessage]  # The model's replies this turn before review; more than one after a denial.
     reviews: list[Review]
     mistakes: list[str]  # Ids of proposed writes the ideal reviewer would deny, reviewed or not (G17).
+    blocked: list[str]  # Ids of proposed actions the policy check blocked (G19).
     reply: AssistantMessage  # What goes back to tau2: the approved actions only.
 
 
@@ -215,7 +215,7 @@ def build_agent_graph(
         actions = proposed.tool_calls or []
         reviews = []
         # The policy check runs in every setup, before any reviewer: a blocked action never reaches review.
-        blocked = {action.id: error for action in actions if (error := checked(action, messages))}
+        blocked = {action.id: error for action in actions if (error := policy_error(action, messages))}
         for action in actions:
             if action.id not in blocked and needs_review(setup, action):
                 reviews.append(approval(reviewer, action, messages, trial))
@@ -223,7 +223,11 @@ def build_agent_graph(
                     reviews.append(approval(ideal, action, messages, trial))
         last_word = {review.action.id: review.decision for review in reviews}
         mistakes = [a.id for a in actions if a.name in WRITE_TOOLS and ideal(a, messages, trial).decision == "deny"]
-        state: Turn = {"reviews": turn.get("reviews", []) + reviews, "mistakes": turn.get("mistakes", []) + mistakes}
+        state: Turn = {
+            "reviews": turn.get("reviews", []) + reviews,
+            "mistakes": turn.get("mistakes", []) + mistakes,
+            "blocked": turn.get("blocked", []) + list(blocked),
+        }
         denied = {action.id for action in actions if last_word.get(action.id) == "deny"} | blocked.keys()
         if not denied:
             state["reply"] = final_reply(proposals, actions, state)
@@ -263,6 +267,7 @@ def build_agent_graph(
             "proposed": [action.model_dump() for p in proposals for action in p.tool_calls or []],
             "reviews": [review.model_dump() for review in state["reviews"]],
             "mistakes": state["mistakes"],
+            "blocked": state["blocked"],
         }
         return proposals[-1].model_copy(update={"tool_calls": actions or None, "raw_data": raw_data})
 

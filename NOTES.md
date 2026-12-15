@@ -105,6 +105,10 @@ data/cache/taxonomy-first-9.md and taxonomy-wider.md (gitignored).
 | Agent misread policy -> wrong value in a write (Gold economy = 3 free bags, agent used 2) | 1 | 17.2 |
 | Agent transferred to a human before doing work the user had agreed to (simulator-provoked) | 1 | 12.2 |
 
+Example traces (Phoenix project / session): 17.0 = `no-human-practice-traced` / `task 17 seed 626729`; 15.2 =
+`task 15 seed 361454`; 17.2 = `task 17 seed 361454`; 12.2 = `task 12 seed 361454` (same project); 7.0 =
+`no-human-wider` / `task 7 seed 626729`.
+
 - 7.0: DB correct (all 5 gold writes), COMMUNICATE failed on "1628" = total paid on the 4 bookings before any change
   (296+624+402+306). The simulator asked after 59XX6W was already cancelled; the agent's $2,076 was right for that
   moment. Not an agent error.
@@ -124,5 +128,8 @@ Same 15 conversations (same tasks, k, seeds), no human; only the code changed.
   1 passenger: 3 free"), using the cabin from the flight change's result (the reservation started in basic economy).
   The agent told the customer "$209, not $259", got a new yes and sent `nonfree 0`. It passed on 3 other bag updates.
 - Every other conversation replayed from the cache: the check only changes a conversation where it fires.
+- Code review found blocked mistakes counted nowhere (no review, never ran). Records now keep `blocked`, and a
+  blocked mistake counts as stopped: after-run = mistakes stopped 1, let through 1 (15.2). Both -fix records files
+  were rebuilt from the cache with that field (0 new calls); the 5 calls above are from the first after-run.
 - Read with care: one conversation moved, on a failure type with one example. It shows the check works when the
   model misreads the table; it does not show how often the model does.

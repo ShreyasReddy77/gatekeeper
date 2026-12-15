@@ -211,7 +211,7 @@ def test_the_policy_check_blocks_a_bag_update_that_charges_free_bags(
         "update_reservation_baggages",
     ]
     assert record.actions_run[-1].arguments["nonfree_baggages"] == 0
-    assert record.mistakes == ["call_3"]
+    assert record.mistakes == record.blocked == ["call_3"]
     last = script.agent_requests[3][-1]
     assert last["tool_call_id"] == "call_3" and "6 free checked bags" in last["content"]
     assert simulation.reward_info is not None and simulation.reward_info.db_check is not None

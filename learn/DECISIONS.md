@@ -177,7 +177,21 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   Runs in every setup before any reviewer, so it costs a human nothing. Checked against all 5 gold bag updates in
   tasks.json: it agrees with each (task 17 needs the cabin after the flight change, so it reads the latest record).
 - **Result:** 10/15 -> 11/15 on the same conversations; only 17.2 changed (NOTES). 5 new model calls.
+- **Changes the setups:** "no human" now means "every action that passes the policy check runs": the check is
+  part of the agent in every setup, so #6 compares human placement on top of it. A blocked action is kept in the
+  record (`blocked`) and counts like a denial: a blocked mistake is stopped, a blocked correct action is a
+  correct action denied (code review, #5).
 - **Given up:** an update made before the records were read passes unchecked (shortcut in code); bookings are not
   checked (no failure needs it); the table is copied from the policy, so a policy change needs a code change.
 - **Interview:** "When the model got policy arithmetic wrong, I didn't ask it to try harder: I moved the arithmetic
   into code that checks the write before it runs, and measured it on the same seeded conversations."
+
+## G20 - How the traces are made (15 Dec 2026, ticket #5)
+- **Chosen:** one manual LLM span inside `llm.complete` (cached calls traced too, so a free replay gives full traces),
+  not OpenInference's OpenAI auto-instrumentor (misses cached calls, one more dependency); tool spans made when the
+  result reaches the next agent turn, not by patching tau2 (E2); a GUARDRAIL span per approval and per policy check;
+  tracing only with `--trace`, so CI and plain runs need no Phoenix server. Plan: learn/plans/slice-04.md.
+- **Given up:** real tool durations (the span's time is not the tool's; tools take ms); one conversation at a time
+  (the session id is a module global, shortcut in tracing.py).
+- **Interview:** "Every model call goes through one function, so one span there traces every call, even the ones
+  replayed from cache."

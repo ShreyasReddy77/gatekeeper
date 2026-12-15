@@ -48,6 +48,6 @@ Dropped 15 Dec (G16, D56): the live FastAPI backend, MCP server, Postgres checkp
   LangChain instrumentor for the graph and node spans. Each agent turn and customer turn is a root span (a trace)
   tagged with the conversation's session id (`task 12 seed 361454`). Inside: model-call spans from `llm.complete`
   (cached calls too), an approval span per review in `agent.py`, and a tool span per action tau2 ran, made when its
-  result reaches the next agent turn (G18).
+  result reaches the next agent turn (G5, G20).
 - **Phoenix:** `uvx --from arize-phoenix phoenix serve`, http://localhost:6006; one project per run, for the trace
   review (G7).

@@ -94,6 +94,7 @@ def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup
         actions_proposed=[action for m in agent for action in m.raw_data["proposed"]],
         reviews=reviews,
         mistakes=[action_id for m in agent for action_id in m.raw_data["mistakes"]],
+        blocked=[action_id for m in agent for action_id in m.raw_data["blocked"]],
         # An action with no tool result never ran: it was denied or the conversation stopped first.
         actions_run=[action for action in actions if action.id in tool_error],
         tool_errors=sum(tool_error.get(action.id) is True for action in actions),
