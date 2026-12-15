@@ -34,7 +34,8 @@ He ran `/mattpocock-skills:implement` on #3 (= ok to plan slice-02). Branch `tic
    tool accuracy 100%, 67,758 tokens/conv. Per task: 12 = 1,1,0; 15 = 1,1,0; 17 = 0,1,0. Cached re-run: "model calls
    made: 0" (step 2 OK). Offline metrics match. Sleep restored 00:29. Caveat: records' `seconds` mostly measure cache
    replay (earlier attempts filled the cache), so 243 s/conv is not real wall time; real kimi ~45-60 s/call.
-   Remaining: MODELS numbers, commit data/runs + PROGRESS, push, PR, merge, close #3, ticket report.
+   15 Dec: MODELS + NOTES updated, CI fixed (pinned Python 3.12), PR #13 green, merged, #3 closed. #3 DONE.
+   NEXT: ticket #4 (review setups): plan learn/plans/slice-03.md first.
    Real acceptance run (background, log to session scratchpad):
    `uv run python -m gatekeeper.eval --run no-human-practice --setup "no human" --split train --tasks 12 15 17 -k 3`
    (~1.5-2 h kimi). Then re-run with `--run no-human-practice-rerun`: must print "model calls made: 0".

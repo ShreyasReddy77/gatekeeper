@@ -77,3 +77,7 @@ if quota is short, cut k to 3 before cutting a setup.
   bound on valid calls, not the exact share.
 - Ticket #3 (14 Dec): the cache key now holds tau2's per-trial seed instead of a fixed trial 0, so every pilot
   conversation cached before #3 misses the cache: re-running the pilot makes fresh calls again.
+- First CI run (15 Dec) failed: no `.python-version`, so GitHub's uv picked Python 3.13, where tau2's `import
+  audioop` no longer exists. Pinned 3.12 (what runs locally).
+- #3 practice run (14-15 Dec): NIM 503s ("router queue full") paused it 3+ times; a resume loop in its own window
+  finished 9 conversations in ~4 h. pass^3 = 0: kimi solves each task sometimes, none every time.
