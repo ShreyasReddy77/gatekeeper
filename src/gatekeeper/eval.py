@@ -78,6 +78,7 @@ def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup
             cached=m.raw_data["cached"],
             input_tokens=m.usage["prompt_tokens"],
             output_tokens=m.usage["completion_tokens"],
+            latency_ms=m.raw_data["latency_ms"],
         )
         for m in simulator
     ]
@@ -110,9 +111,9 @@ def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup
         model_calls=len(calls),
         cached_calls=sum(call.cached for call in calls),
         cost_usd=sum(cost_usd(call.model, call.input_tokens, call.output_tokens) for call in calls),
-        # shortcut: a run resumed after a quota stop times the replayed part at cache speed, so its seconds are
-        # too low; take the time from a run that never stopped, or sum llm_calls.latency_ms if one must count.
-        seconds=simulation.duration,
+        # Model time, not tau2's clock: a resumed run, or a setup replaying another's calls, would time the replayed
+        # part at cache speed. Each call keeps its first latency instead (tool calls take milliseconds).
+        seconds=sum(call.latency_ms for call in calls) / 1000,
     )
 
 
