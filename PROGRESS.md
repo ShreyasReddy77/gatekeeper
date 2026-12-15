@@ -1,28 +1,25 @@
 # Progress
 
-## Chunk: Ticket #5 trace review + fix (15 Dec 2026), plan stage
-- Plan `learn/plans/slice-04.md` APPROVED 15 Dec (he ran /implement #5). Q1 = yes (add 6 tasks), Q2 = yes (metric).
-- Facts found: deps `arize-phoenix-otel` + `openinference-instrumentation-langchain` already in pyproject. Train split
-  = 30 tasks (data/tau2/domains/airline/split_tasks.json); next 6 in split order not yet used: 0, 1, 3, 4, 5, 7.
-  No-human practice failures so far: 12.2, 15.2, 17.0, 17.2 (4 of 9).
+## Chunk: Ticket #5 trace review + fix (15 Dec 2026), BUILD stage
+- Plan approved (he ran /implement #5). Q1 = yes (6 more train tasks), Q2 = yes (correct-actions-denied metric).
+- DONE, committed on branch ticket-5-trace-review: 00154d4 tracing (`--trace`, tracing.py, LLM span in llm.complete,
+  approval + tool spans in agent.py, session per conversation), `<run>.conversations.jsonl`, metric
+  `correct_actions_denied`; 579485d NIM 504 retried like 503. 30 tests pass.
+- Carry-in (a) SOLVED: in the first review-all run, 15.2 hit a NIM 504 after 10 calls (llm_calls id 2100); the gateway
+  only retried 503, so the conversation ended as an error; the re-run replayed 10 and made 16 fresh. Replays today
+  made 0 calls: `no-human-practice-traced` (pass^1 0.556, 117 LLM spans = 117 model calls, 9 sessions) and
+  `review-all-practice-traced` (0.778, 13 GUARDRAIL spans = 13 reviews).
+- RUNNING (background, resume loop, log in session scratchpad `wider.log`): `uv run python -m gatekeeper.eval --run
+  no-human-wider --setup "no human" --split train --tasks 0 1 3 4 5 7 -k 1 --trace`. If the session was cleared:
+  check data/runs/no-human-wider.jsonl exists; if not, re-run that command (cache replays the done part).
+- Phoenix: `uvx --from arize-phoenix phoenix serve` (http://localhost:6006); projects = run names.
 
-## Answered 15 Dec (do not re-ask)
-- **Q1.** "Widen the practice set with the next 6 train tasks at k=1 (~2-3 h, Rs 0)?" Rec: yes; 4 failures cannot
-  rank failure types.
-- **Q2.** "Add a metric 'correct actions denied' (reviewer denied an action the ideal reviewer would approve)?" Rec:
-  yes, in this ticket (pure function + one test), so #6 reports it. (Carry-in (b) from #4.)
-
-## Next step (after `ok`)
-1. Build: `--trace` flag in eval (phoenix.otel.register + LangChain instrumentor, flush at end), LLM span in
-   `llm.complete` (model, tokens, cached, cost), GUARDRAIL span per review, TOOL spans from tool results on the
-   next turn (shortcut: no real duration), session id = task + seed; save tau2's full results next to the records.
-   Tests: span tree with in-memory exporter; cached call still makes an LLM span.
-2. Replay #4 runs with `--trace` under new run names (free). Diagnose carry-in (a): review-all re-run made 16 new
-   calls in 15.2 though the first run had finished it (check llm_calls table for those calls' keys).
-3. Run the 6 new train tasks (no human, k=1, background, log in session scratchpad).
-4. Taxonomy (type, count, example trace) -> NOTES; SHOW HIM the taxonomy + proposed fix before building it.
-5. Fix, after-run on the same tasks/k, numbers to NOTES + DECISIONS (G18), GLOSSARY, ARCHITECTURE. Code review
-   (mattpocock-skills:code-review), PR, merge, close #5 (memory: allowed). Ticket report per CODING_STANDARDS O.
+## Next step
+1. When no-human-wider is done: taxonomy from 15 conversations (9 in no-human-practice-traced + 6), via a sub-agent
+   reading data/runs/*.conversations.jsonl -> NOTES (type, count, example trace = session id).
+2. SHOW HIM the taxonomy + proposed fix, wait for ok.
+3. Fix, after-run (same 15 conversations' tasks/k, no human), numbers to NOTES + DECISIONS G18, GLOSSARY (session,
+   span, trace, correct action denied), ARCHITECTURE. Code review (mattpocock-skills:code-review), PR, merge, close #5.
 
 ## Laptop power (15 Dec, his request)
 - Sleep on AC set to Never for long runs (was 10 min). When the project ships, restore:

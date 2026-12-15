@@ -1,6 +1,6 @@
 # Architecture
 
-Planned shape (updated 15 Dec 2026; built so far: `llm.py`, `bridge.py`, `pilot.py`, `agent.py`, `eval.py`, `metrics.py` and the tau2 data).
+Planned shape (updated 15 Dec 2026; built so far: `llm.py`, `bridge.py`, `pilot.py`, `agent.py`, `eval.py`, `metrics.py`, `tracing.py` and the tau2 data).
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,8 @@ flowchart LR
     GRAPH --> LLM["llm.py gateway<br/>(NVIDIA NIM / Gemini / Groq,<br/>cache, pacing, $0 cap)"]
     GRAPH -->|results| DB[("Supabase Postgres<br/>result tables, RLS")]
     UI["Next.js + Tailwind<br/>result pages (Vercel)"] -->|read results| DB
-    GRAPH -.->|traces| PHX["Arize Phoenix<br/>(self-hosted)"]
+    GRAPH -.->|"spans (eval --trace)"| PHX["Arize Phoenix<br/>(local, one session per conversation)"]
+    LLM -.->|model-call spans| PHX
 ```
 
 Dropped 15 Dec (G16, D56): the live FastAPI backend, MCP server, Postgres checkpoints and the Live page.
@@ -35,9 +36,16 @@ Dropped 15 Dec (G16, D56): the live FastAPI backend, MCP server, Postgres checkp
   whose escalations go to the ideal reviewer. A denied action never reaches tau2: the agent gets a "denied"
   tool result and proposes again, at most 3 times per turn. Every proposed write the ideal reviewer would deny is
   flagged as a mistake. Proposals, reviews, mistakes and model calls are saved on the reply for the records (G17).
-- **eval.py (built, ticket #3):** runs tasks x k trials under one setup through tau2's runner and scorer and
-  writes one trial record per conversation to `data/runs/<run>.jsonl` (never overwritten).
+- **eval.py (built, tickets #3, #5):** runs tasks x k trials under one setup through tau2's runner and scorer and
+  writes one trial record per conversation to `data/runs/<run>.jsonl` and tau2's full conversations (messages and
+  scorer detail) to `<run>.conversations.jsonl` (never overwritten). `--trace` sends the run to Phoenix.
 - **metrics.py (built, ticket #3):** a pure function from trial records to pass^1, pass^k, tool accuracy, human load, mistakes
-  stopped / let through, escalation rate, tokens,
+  stopped / let through, correct actions denied, escalation rate, tokens,
   cost and time per conversation; re-runnable offline on any records file.
-- **Phoenix:** traces of every step, for the trace review (G7).
+- **tracing.py (built, ticket #5):** sets up OpenTelemetry to send spans to a local Phoenix, with OpenInference's
+  LangChain instrumentor for the graph and node spans. Each agent turn and customer turn is a root span (a trace)
+  tagged with the conversation's session id (`task 12 seed 361454`). Inside: model-call spans from `llm.complete`
+  (cached calls too), an approval span per review in `agent.py`, and a tool span per action tau2 ran, made when its
+  result reaches the next agent turn (G18).
+- **Phoenix:** `uvx --from arize-phoenix phoenix serve`, http://localhost:6006; one project per run, for the trace
+  review (G7).
