@@ -40,6 +40,12 @@ MAX_PROPOSALS = 3  # Proposals in one agent turn: after the 3rd denial the agent
 DENIED = "Denied by the reviewer: this action was not run. Do not retry it unchanged."
 HELD_BACK = "Not run: another action in the same message was denied."
 GAVE_UP = "I'm sorry, I can't complete that action."
+# Checked bags free per passenger by the booking user's membership and the cabin: the airline policy's table (G19).
+FREE_BAGS = {
+    "regular": {"basic_economy": 0, "economy": 1, "business": 2},
+    "silver": {"basic_economy": 1, "economy": 2, "business": 3},
+    "gold": {"basic_economy": 2, "economy": 3, "business": 4},
+}
 
 
 class ModelCall(BaseModel):
@@ -125,6 +131,47 @@ def approval(reviewer: Reviewer, action: ToolCall, messages: list[Message], tria
         return review
 
 
+def baggage_error(action: ToolCall, messages: list[Message]) -> str | None:
+    """Why a bag update charges the wrong number of bags, or None. The allowance comes from the policy table and the
+    latest reservation and user records the tools returned in this conversation, not from the model's memory (G19).
+    shortcut: an update made before both records were read passes unchecked; require the reads if runs show that."""
+    records = []
+    for message in messages:
+        if isinstance(message, ToolMessage) and not message.error and (message.content or "").startswith("{"):
+            records.append(json.loads(message.content or ""))
+    args = action.arguments
+    reservation = next((r for r in reversed(records) if r.get("reservation_id") == args["reservation_id"]), None)
+    user = reservation and next(
+        (r for r in reversed(records) if r.get("user_id") == reservation["user_id"] and "membership" in r), None
+    )
+    if not reservation or not user:
+        return None
+    passengers = len(reservation["passengers"])
+    free = FREE_BAGS[user["membership"]][reservation["cabin"]] * passengers
+    paid = max(0, args["total_baggages"] - free)
+    if args["nonfree_baggages"] == paid:
+        return None
+    return (
+        f"Not run: a {user['membership']} member's {reservation['cabin']} reservation with {passengers} passenger(s)"
+        f" has {free} free checked bags, so {args['total_baggages']} bags means nonfree_baggages={paid}, not"
+        f" {args['nonfree_baggages']}. Tell the customer the corrected price and get their confirmation again."
+    )
+
+
+def checked(action: ToolCall, messages: list[Message]) -> str | None:
+    """The policy check, traced as a guardrail when it applies: the action in, "pass" or the error out."""
+    if action.name != "update_reservation_baggages":
+        return None
+    attributes = {
+        SpanAttributes.OPENINFERENCE_SPAN_KIND: OpenInferenceSpanKindValues.GUARDRAIL.value,
+        SpanAttributes.INPUT_VALUE: f"{action.name} {json.dumps(action.arguments)}",
+    }
+    with tracing.tracer.start_as_current_span("policy check", attributes=attributes) as span:
+        error = baggage_error(action, messages)
+        span.set_attribute(SpanAttributes.OUTPUT_VALUE, error or "pass")
+        return error
+
+
 def transcript_line(message: Message) -> str:
     calls = [f"{call.name}({json.dumps(call.arguments)})" for call in getattr(message, "tool_calls", None) or []]
     return f"{message.role}: {message.content or ''} {' '.join(calls)}".rstrip()
@@ -167,15 +214,17 @@ def build_agent_graph(
         proposed = proposals[-1]
         actions = proposed.tool_calls or []
         reviews = []
+        # The policy check runs in every setup, before any reviewer: a blocked action never reaches review.
+        blocked = {action.id: error for action in actions if (error := checked(action, messages))}
         for action in actions:
-            if needs_review(setup, action):
+            if action.id not in blocked and needs_review(setup, action):
                 reviews.append(approval(reviewer, action, messages, trial))
                 if reviews[-1].decision == "escalate":
                     reviews.append(approval(ideal, action, messages, trial))
         last_word = {review.action.id: review.decision for review in reviews}
         mistakes = [a.id for a in actions if a.name in WRITE_TOOLS and ideal(a, messages, trial).decision == "deny"]
         state: Turn = {"reviews": turn.get("reviews", []) + reviews, "mistakes": turn.get("mistakes", []) + mistakes}
-        denied = {action.id for action in actions if last_word.get(action.id) == "deny"}
+        denied = {action.id for action in actions if last_word.get(action.id) == "deny"} | blocked.keys()
         if not denied:
             state["reply"] = final_reply(proposals, actions, state)
             return state
@@ -190,7 +239,7 @@ def build_agent_graph(
             ToolMessage(
                 id=action.id,
                 role="tool",
-                content=DENIED if action.id in denied else HELD_BACK,
+                content=blocked.get(action.id) or (DENIED if action.id in denied else HELD_BACK),
                 requestor="assistant",
                 error=True,  # tau2 requires it of a rejected call; tau2 never sees these, so tool accuracy is unaffected.
                 execution_status="rejected",

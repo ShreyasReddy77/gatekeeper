@@ -103,6 +103,10 @@ GOLD_WRITE = ToolCall(
     ' "payment_id": "credit_card_4938634"}',
 )
 MISTAKE = ToolCall(id="", name="cancel_reservation", arguments='{"reservation_id": "YAX4DR"}')
+READ_USER = ToolCall(id="", name="get_user_details", arguments='{"user_id": "chen_lee_6825"}')
+WRONG_BAGS = GOLD_WRITE.model_copy(
+    update={"arguments": GOLD_WRITE.arguments.replace('"nonfree_baggages": 0', '"nonfree_baggages": 1')}
+)
 
 
 class ReviewScript:
@@ -193,6 +197,27 @@ def test_ai_reviewer_escalation_reaches_the_human_path_and_its_call_is_counted(
     assert record.model_calls == 5
 
 
+def test_the_policy_check_blocks_a_bag_update_that_charges_free_bags(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = ReviewScript([READ_USER, READ, WRONG_BAGS, GOLD_WRITE])
+    simulation, record = run_one(tmp_path, monkeypatch, "no human", script)
+
+    # Gold member, economy, 2 passengers: 6 free bags, so 2 bags are 0 paid. The paid one never runs, no review needed.
+    assert record.reviews == []
+    assert [action.name for action in record.actions_run] == [
+        "get_user_details",
+        "get_reservation_details",
+        "update_reservation_baggages",
+    ]
+    assert record.actions_run[-1].arguments["nonfree_baggages"] == 0
+    assert record.mistakes == ["call_3"]
+    last = script.agent_requests[3][-1]
+    assert last["tool_call_id"] == "call_3" and "6 free checked bags" in last["content"]
+    assert simulation.reward_info is not None and simulation.reward_info.db_check is not None
+    assert simulation.reward_info.db_check.db_match
+
+
 def test_ideal_reviewer_denies_every_write_on_a_task_without_gold_actions() -> None:
     [task] = get_tasks("airline", task_split_name="train", task_ids=["0"])
     assert task.evaluation_criteria is not None and not task.evaluation_criteria.actions
@@ -248,8 +273,12 @@ def test_a_conversation_is_one_session_of_turns_with_model_calls_approvals_and_t
         (SIMULATOR, "customer turn"),
     }
 
-    [approval] = [span for span in spans if kind(span) == "GUARDRAIL"]
-    assert (approval.attributes or {})["output.value"] == "approve"
+    # The bag update passes the policy check, then the reviewer approves it.
+    check, approval = [span for span in spans if kind(span) == "GUARDRAIL"]
+    assert [(s.name, (s.attributes or {})["output.value"]) for s in (check, approval)] == [
+        ("policy check", "pass"),
+        ("approval", "approve"),
+    ]
     assert ancestors(approval, spans) == ["review", "LangGraph", "agent turn"]
 
     # Each action tau2 ran shows up in the agent turn its result reached, with the result.
