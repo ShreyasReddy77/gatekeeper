@@ -11,6 +11,8 @@ from typing import Any, Literal, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from openinference.semconv.trace import OpenInferenceSpanKindValues, SpanAttributes
+from opentelemetry.trace import StatusCode
 from pydantic import BaseModel
 from tau2.agent.llm_agent import LLMAgent
 from tau2.data_model.message import AssistantMessage, Message, MultiToolMessage, SystemMessage, ToolCall, ToolMessage
@@ -20,6 +22,7 @@ from tau2.environment.tool import Tool
 from tau2.environment.toolkit import TOOL_TYPE_ATTR, ToolType
 from tau2.registry import registry
 
+from gatekeeper import tracing
 from gatekeeper.bridge import ask, complete_or_pause
 
 AGENT_NAME = "gateway_agent"
@@ -37,6 +40,12 @@ MAX_PROPOSALS = 3  # Proposals in one agent turn: after the 3rd denial the agent
 DENIED = "Denied by the reviewer: this action was not run. Do not retry it unchanged."
 HELD_BACK = "Not run: another action in the same message was denied."
 GAVE_UP = "I'm sorry, I can't complete that action."
+# Checked bags free per passenger by the booking user's membership and the cabin: the airline policy's table (G19).
+FREE_BAGS = {
+    "regular": {"basic_economy": 0, "economy": 1, "business": 2},
+    "silver": {"basic_economy": 1, "economy": 2, "business": 3},
+    "gold": {"basic_economy": 2, "economy": 3, "business": 4},
+}
 
 
 class ModelCall(BaseModel):
@@ -110,6 +119,58 @@ class AIReviewer:
         return Review(action=action, decision=ANSWERS[words[0]] if words else "escalate", by="AI", call=call)
 
 
+def approval(reviewer: Reviewer, action: ToolCall, messages: list[Message], trial: int) -> Review:
+    """One approval, traced: the action in, the decision out. The AI reviewer's model call nests inside it."""
+    with tracing.guardrail("approval", action) as span:
+        review = reviewer(action, messages, trial)
+        span.set_attributes({SpanAttributes.OUTPUT_VALUE: review.decision, "gatekeeper.reviewer": review.by})
+        return review
+
+
+def baggage_error(action: ToolCall, messages: list[Message]) -> str | None:
+    """Why a bag update charges the wrong number of bags, or None. The allowance comes from the policy table and the
+    latest reservation and user records the tools returned in this conversation, not from the model's memory (G19).
+    shortcut: an update made before both records were read passes unchecked; require the reads if runs show that."""
+    args = action.arguments
+    total, nonfree = args.get("total_baggages"), args.get("nonfree_baggages")
+    if not isinstance(total, int) or not isinstance(nonfree, int):
+        return None  # A malformed call goes on to tau2, which returns the error to the agent as text (D5).
+    # Every airline tool result that is one record (a reservation, a user) is a JSON object.
+    records = [
+        json.loads(message.content)
+        for message in messages
+        if isinstance(message, ToolMessage) and not message.error and message.content and message.content[0] == "{"
+    ]
+    reservation = next((r for r in reversed(records) if r.get("reservation_id") == args.get("reservation_id")), None)
+    if reservation is None:
+        return None
+    user = next(
+        (r for r in reversed(records) if r.get("user_id") == reservation["user_id"] and "membership" in r), None
+    )
+    if user is None:
+        return None
+    passengers = len(reservation["passengers"])
+    free = FREE_BAGS[user["membership"]][reservation["cabin"]] * passengers
+    paid = max(0, total - free)
+    if nonfree == paid:
+        return None
+    return (
+        f"Not run: a {user['membership']} member's {reservation['cabin']} reservation with {passengers} passenger(s)"
+        f" has {free} free checked bags, so {total} bags means nonfree_baggages={paid}, not {nonfree}."
+        " Tell the customer the corrected price and get their confirmation again."
+    )
+
+
+def policy_error(action: ToolCall, messages: list[Message]) -> str | None:
+    """The policy check, traced as a guardrail when it applies: why the action may not run, or None."""
+    if action.name != "update_reservation_baggages":
+        return None
+    with tracing.guardrail("policy check", action) as span:
+        error = baggage_error(action, messages)
+        span.set_attribute(SpanAttributes.OUTPUT_VALUE, error or "pass")
+        return error
+
+
 def transcript_line(message: Message) -> str:
     calls = [f"{call.name}({json.dumps(call.arguments)})" for call in getattr(message, "tool_calls", None) or []]
     return f"{message.role}: {message.content or ''} {' '.join(calls)}".rstrip()
@@ -125,6 +186,7 @@ class Turn(TypedDict, total=False):
     proposals: list[AssistantMessage]  # The model's replies this turn before review; more than one after a denial.
     reviews: list[Review]
     mistakes: list[str]  # Ids of proposed writes the ideal reviewer would deny, reviewed or not (G17).
+    blocked: list[str]  # Ids of proposed actions the policy check blocked (G19).
     reply: AssistantMessage  # What goes back to tau2: the approved actions only.
 
 
@@ -152,15 +214,21 @@ def build_agent_graph(
         proposed = proposals[-1]
         actions = proposed.tool_calls or []
         reviews = []
+        # The policy check runs in every setup, before any reviewer: a blocked action never reaches review.
+        blocked = {action.id: error for action in actions if (error := policy_error(action, messages))}
         for action in actions:
-            if needs_review(setup, action):
-                reviews.append(reviewer(action, messages, trial))
+            if action.id not in blocked and needs_review(setup, action):
+                reviews.append(approval(reviewer, action, messages, trial))
                 if reviews[-1].decision == "escalate":
-                    reviews.append(ideal(action, messages, trial))
+                    reviews.append(approval(ideal, action, messages, trial))
         last_word = {review.action.id: review.decision for review in reviews}
         mistakes = [a.id for a in actions if a.name in WRITE_TOOLS and ideal(a, messages, trial).decision == "deny"]
-        state: Turn = {"reviews": turn.get("reviews", []) + reviews, "mistakes": turn.get("mistakes", []) + mistakes}
-        denied = {action.id for action in actions if last_word.get(action.id) == "deny"}
+        state: Turn = {
+            "reviews": turn.get("reviews", []) + reviews,
+            "mistakes": turn.get("mistakes", []) + mistakes,
+            "blocked": turn.get("blocked", []) + list(blocked),
+        }
+        denied = {action.id for action in actions if last_word.get(action.id) == "deny"} | blocked.keys()
         if not denied:
             state["reply"] = final_reply(proposals, actions, state)
             return state
@@ -175,7 +243,7 @@ def build_agent_graph(
             ToolMessage(
                 id=action.id,
                 role="tool",
-                content=DENIED if action.id in denied else HELD_BACK,
+                content=blocked.get(action.id) or (DENIED if action.id in denied else HELD_BACK),
                 requestor="assistant",
                 error=True,  # tau2 requires it of a rejected call; tau2 never sees these, so tool accuracy is unaffected.
                 execution_status="rejected",
@@ -199,6 +267,7 @@ def build_agent_graph(
             "proposed": [action.model_dump() for p in proposals for action in p.tool_calls or []],
             "reviews": [review.model_dump() for review in state["reviews"]],
             "mistakes": state["mistakes"],
+            "blocked": state["blocked"],
         }
         return proposals[-1].model_copy(update={"tool_calls": actions or None, "raw_data": raw_data})
 
@@ -222,19 +291,43 @@ class GatewayAgent(LLMAgent):
         ideal = IdealReviewer(criteria.actions or [] if criteria else [])
         reviewer: Reviewer = AIReviewer(AI_REVIEWER, domain_policy) if setup == "AI reviewer" else ideal
         self.graph = build_agent_graph(llm, tools, setup, reviewer, ideal)
+        self.task_id = task.id
+
+    def set_seed(self, seed: int) -> None:
+        """tau2 calls this before each trial, before either side speaks: the conversation's session starts here."""
+        super().set_seed(seed)
+        tracing.session = f"task {self.task_id} seed {seed}"
 
     def _generate_next_message(self, message: Any, state: Any) -> AssistantMessage:
-        if isinstance(message, MultiToolMessage):
-            state.messages.extend(message.tool_messages)
-        else:
-            state.messages.append(message)
-        messages = state.system_messages + state.messages
-        # tau2 calls set_seed(seed) on the agent before each trial, which stores it in llm_args.
-        turn = self.graph.invoke({"messages": messages, "trial": self.llm_args["seed"]})
-        # Denied proposals and their "denied" results stay in the agent's memory for later turns; tau2 sees only reply.
-        state.messages.extend(turn["messages"][len(messages) :])
-        reply: AssistantMessage = turn["reply"]
-        return reply
+        with tracing.turn("agent turn", OpenInferenceSpanKindValues.AGENT):
+            results = message.tool_messages if isinstance(message, MultiToolMessage) else [message]
+            trace_tool_calls(state.messages, [result for result in results if isinstance(result, ToolMessage)])
+            state.messages.extend(results)
+            messages = state.system_messages + state.messages
+            # tau2 calls set_seed(seed) on the agent before each trial, which stores it in llm_args.
+            turn = self.graph.invoke({"messages": messages, "trial": self.llm_args["seed"]})
+            # Denied proposals and their results stay in the agent's memory for later turns; tau2 sees only reply.
+            state.messages.extend(turn["messages"][len(messages) :])
+            reply: AssistantMessage = turn["reply"]
+            return reply
+
+
+def trace_tool_calls(messages: list[Message], results: list[ToolMessage]) -> None:
+    """A span per tool call tau2 ran since the last agent turn, made when its result reaches the agent (tau2 runs the
+    tools, E2). shortcut: the span's duration is not the tool's (airline tools take milliseconds); time them inside
+    tau2's environment if a tool ever becomes slow."""
+    calls = {call.id: call for message in messages for call in getattr(message, "tool_calls", None) or []}
+    for result in results:
+        call = calls[result.id]
+        attributes = {
+            SpanAttributes.OPENINFERENCE_SPAN_KIND: OpenInferenceSpanKindValues.TOOL.value,
+            SpanAttributes.TOOL_NAME: call.name,
+            SpanAttributes.INPUT_VALUE: json.dumps(call.arguments),
+            SpanAttributes.OUTPUT_VALUE: result.content or "",
+        }
+        with tracing.tracer.start_as_current_span(call.name, attributes=attributes) as span:
+            if result.error:
+                span.set_status(StatusCode.ERROR, result.content)
 
 
 def create_gateway_agent(tools: list[Tool], domain_policy: str, **kwargs: Any) -> GatewayAgent:

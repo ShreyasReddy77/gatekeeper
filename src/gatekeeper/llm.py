@@ -1,7 +1,7 @@
 """The AI gateway: every model call in Gatekeeper goes through Gateway.complete.
 
 One call does five things: look in the cache, wait if the model's per-minute limit is near, call the
-provider (retrying on 429 and 503), save the answer, and write a log row. A 429 that names a daily
+provider (retrying on 429, 503 and 504), save the answer, and write a log row. A 429 that names a daily
 quota is not retried: it raises DailyQuotaUsed, so the run stops and a re-run continues from the cache.
 All three providers speak the OpenAI format, so one `openai` client with a different base_url covers them.
 Copied from Insider (CLAUDE.md: one llm.py reused across projects); changed: providers and models, the
@@ -22,6 +22,9 @@ from typing import Any, Protocol
 
 import openai
 from dotenv import load_dotenv
+from openinference.semconv.trace import OpenInferenceMimeTypeValues, OpenInferenceSpanKindValues, SpanAttributes
+from opentelemetry import trace
+from opentelemetry.util.types import AttributeValue
 from pydantic import BaseModel
 
 # OpenAI-format chat messages and tool definitions. Values are not all strings: an assistant turn can carry
@@ -47,6 +50,9 @@ RATE_LIMITS: dict[str, tuple[int, int]] = {
 PER_DAY = re.compile(r"per ?day", re.IGNORECASE)
 # Groq: "try again in 12.18s" / "8m12.9s" / "308.5ms"; Gemini: "Please retry in 34.5s".
 RETRY_IN = re.compile(r"(?:try again|retry) in (?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?", re.IGNORECASE)
+
+# Records nothing until a tracer provider is set up (gatekeeper.tracing.start).
+tracer = trace.get_tracer("gatekeeper")
 
 # Which provider serves each model, and the .env name of its key. See MODELS.md for why these three.
 PROVIDERS: dict[str, tuple[str, str]] = {
@@ -78,7 +84,7 @@ class DailyQuotaUsed(Exception):
 
 
 class Overloaded(RateLimited):
-    """The provider's servers are busy (HTTP 503). Also worth waiting and trying again."""
+    """The provider's servers are busy (HTTP 503) or timed out (504). Also worth waiting and trying again."""
 
 
 class BudgetSpent(Exception):
@@ -120,7 +126,7 @@ class Completion(BaseModel):
     input_tokens: int
     output_tokens: int
     cached: bool
-    retries: list[str]  # The error behind each retry ("RateLimited" = 429, "Overloaded" = 503); [] from the cache.
+    retries: list[str]  # The error behind each retry ("RateLimited" = 429, "Overloaded" = 503/504); [] from the cache.
 
 
 class CallLogRow(BaseModel):
@@ -253,7 +259,7 @@ class Gateway:
                 raise EmptyReply(f"{model} returned no text and no tool call")
             cost = cost_usd(model, reply.input_tokens, reply.output_tokens)
         except Exception as error:
-            # Any failure (429/503 after the last try, auth, timeout, empty reply, budget) still gets a row.
+            # Any failure (429/503/504 after the last try, auth, timeout, empty reply, budget) still gets a row.
             self._log(model, trial, 0, 0, start, cost=0.0, cached=False, attempts=attempts, error=repr(error))
             raise
 
@@ -431,7 +437,8 @@ class OpenAICompatibleProvider:
                 raise DailyQuotaUsed(str(error)) from error
             raise RateLimited(str(error), wait) from error
         except openai.InternalServerError as error:
-            if error.status_code != 503:
+            # 504: NIM's gateway timed out, as busy as a 503 (#5: it silently ended conversation 15.2 as an error).
+            if error.status_code not in (503, 504):
                 raise  # Other 5xx errors may be real bugs; retrying would only hide them.
             raise Overloaded(str(error)) from error
         usage = response.usage
@@ -477,8 +484,31 @@ def complete(
     trial: int = 0,
     tools: Tools | None = None,
 ) -> Completion:
-    """The one function the rest of Gatekeeper calls."""
+    """The one function the rest of Gatekeeper calls. Each call is a model-call span, cached calls too, so a free
+    replay from the cache still gives a full trace."""
     global _default_gateway
     if _default_gateway is None:
         _default_gateway = Gateway(DEFAULT_DB_PATH, OpenAICompatibleProvider())
-    return _default_gateway.complete(model, messages, temperature, max_tokens, trial, tools=tools)
+    attributes: dict[str, AttributeValue] = {
+        SpanAttributes.OPENINFERENCE_SPAN_KIND: OpenInferenceSpanKindValues.LLM.value,
+        SpanAttributes.LLM_MODEL_NAME: model,
+        SpanAttributes.INPUT_VALUE: json.dumps(messages),
+        SpanAttributes.INPUT_MIME_TYPE: OpenInferenceMimeTypeValues.JSON.value,
+        "gatekeeper.trial": trial,
+    }
+    with tracer.start_as_current_span(model, attributes=attributes) as span:
+        completion = _default_gateway.complete(model, messages, temperature, max_tokens, trial, tools=tools)
+        span.set_attributes(
+            {
+                SpanAttributes.OUTPUT_VALUE: completion.model_dump_json(include={"text", "tool_calls"}),
+                SpanAttributes.OUTPUT_MIME_TYPE: OpenInferenceMimeTypeValues.JSON.value,
+                SpanAttributes.LLM_TOKEN_COUNT_PROMPT: completion.input_tokens,
+                SpanAttributes.LLM_TOKEN_COUNT_COMPLETION: completion.output_tokens,
+                SpanAttributes.LLM_COST_TOTAL: 0.0
+                if completion.cached
+                else cost_usd(model, completion.input_tokens, completion.output_tokens),
+                "gatekeeper.cached": completion.cached,
+                "gatekeeper.retries": completion.retries,
+            }
+        )
+        return completion

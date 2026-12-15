@@ -4,8 +4,11 @@ conversation and prints the metrics:
     uv run python -m gatekeeper.eval --run money-practice --setup "review only money actions" --split train --tasks 12 15 17 -k 3
 
 A daily quota stops the run with a message; the same command run again replays the done calls from the cache and
-continues. Records go to data/runs/<run>.jsonl once the whole run has finished, and an existing file is never
-overwritten (V8).
+continues. Records go to data/runs/<run>.jsonl once the whole run has finished, tau2's full conversations (messages
+and scorer detail) to data/runs/<run>.conversations.jsonl, and an existing file is never overwritten (V8).
+--trace sends the run to a local Phoenix as project <run>; start Phoenix first:
+
+    uvx --from arize-phoenix phoenix serve
 """
 
 import argparse
@@ -14,9 +17,11 @@ from typing import get_args
 
 from tau2 import TextRunConfig
 from tau2.data_model.message import AssistantMessage, ToolMessage, UserMessage
+from tau2.data_model.semantic_communication import CommunicateScorer, CommunicateScoring
 from tau2.data_model.simulation import SimulationRun
 from tau2.runner import get_tasks, run_tasks
 
+from gatekeeper import tracing
 from gatekeeper.agent import AGENT_NAME, ModelCall, Review, ReviewSetup
 from gatekeeper.bridge import USER_NAME, RunPaused
 from gatekeeper.llm import cost_usd
@@ -41,6 +46,9 @@ def run_trials(agent_model: str, setup: ReviewSetup, split: str, task_ids: list[
         num_trials=k,
         max_concurrency=1,  # One conversation at a time keeps the per-minute pacing simple.
         max_retries=0,  # A retried conversation spends quota silently; a failure is reported instead.
+        # G18: tau2's default judges communicate_info with a paid OpenAI model; every train fact is a number, which
+        # tau-bench's original substring rule checks exactly, for free and the same way every run.
+        communicate_scoring=CommunicateScoring(scorer=CommunicateScorer.SUBSTRING),
     )
     tasks = get_tasks("airline", task_split_name=split, task_ids=task_ids)
     results = run_tasks(config, tasks, console_display=False)
@@ -86,6 +94,7 @@ def trial_record(simulation: SimulationRun, agent_model: str, setup: ReviewSetup
         actions_proposed=[action for m in agent for action in m.raw_data["proposed"]],
         reviews=reviews,
         mistakes=[action_id for m in agent for action_id in m.raw_data["mistakes"]],
+        blocked=[action_id for m in agent for action_id in m.raw_data["blocked"]],
         # An action with no tool result never ran: it was denied or the conversation stopped first.
         actions_run=[action for action in actions if action.id in tool_error],
         tool_errors=sum(tool_error.get(action.id) is True for action in actions),
@@ -114,20 +123,29 @@ def main() -> None:
     parser.add_argument("--split", required=True, choices=["train", "test"])  # E1: never a default.
     parser.add_argument("--tasks", required=True, nargs="+")
     parser.add_argument("-k", type=int, required=True)
+    parser.add_argument("--trace", action="store_true", help="send traces to Phoenix at localhost:6006")
     args = parser.parse_args()
 
     path = RUNS_DIR / f"{args.run}.jsonl"
-    if path.exists():
-        raise SystemExit(f"{path} exists; measured records are never overwritten (V8). Pick another --run name.")
+    conversations = RUNS_DIR / f"{args.run}.conversations.jsonl"
+    for existing in (path, conversations):
+        if existing.exists():
+            raise SystemExit(f"{existing} exists; measured data is never overwritten (V8). Pick another --run name.")
+    provider = tracing.start(args.run) if args.trace else None
     try:
         simulations = run_trials(AGENT, args.setup, args.split, args.tasks, args.k)
     except RunPaused as error:
         print(error)
         raise SystemExit(1) from error
+    finally:
+        if provider:
+            provider.shutdown()  # Sends the last batch of spans.
     records = [trial_record(simulation, AGENT, args.setup) for simulation in simulations]
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8", newline="\n") as file:
         file.writelines(record.model_dump_json() + "\n" for record in records)
+    with conversations.open("x", encoding="utf-8", newline="\n") as file:
+        file.writelines(simulation.model_dump_json() + "\n" for simulation in simulations)
 
     print_metrics(metrics(records))
     made = sum(record.model_calls - record.cached_calls for record in records)

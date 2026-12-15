@@ -2,9 +2,15 @@
 loop, and a scripted fake provider playing both the agent model and the customer simulator. Nothing touches the
 network or spends quota."""
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from openinference.instrumentation.langchain import LangChainInstrumentor
+from opentelemetry import trace
+from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from tau2.data_model.message import ToolCall as Tau2ToolCall
 from tau2.data_model.simulation import SimulationRun
 from tau2.runner import get_tasks
@@ -97,6 +103,10 @@ GOLD_WRITE = ToolCall(
     ' "payment_id": "credit_card_4938634"}',
 )
 MISTAKE = ToolCall(id="", name="cancel_reservation", arguments='{"reservation_id": "YAX4DR"}')
+READ_USER = ToolCall(id="", name="get_user_details", arguments='{"user_id": "chen_lee_6825"}')
+WRONG_BAGS = GOLD_WRITE.model_copy(
+    update={"arguments": GOLD_WRITE.arguments.replace('"nonfree_baggages": 0', '"nonfree_baggages": 1')}
+)
 
 
 class ReviewScript:
@@ -187,6 +197,27 @@ def test_ai_reviewer_escalation_reaches_the_human_path_and_its_call_is_counted(
     assert record.model_calls == 5
 
 
+def test_the_policy_check_blocks_a_bag_update_that_charges_free_bags(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = ReviewScript([READ_USER, READ, WRONG_BAGS, GOLD_WRITE])
+    simulation, record = run_one(tmp_path, monkeypatch, "no human", script)
+
+    # Gold member, economy, 2 passengers: 6 free bags, so 2 bags are 0 paid. The paid one never runs, no review needed.
+    assert record.reviews == []
+    assert [action.name for action in record.actions_run] == [
+        "get_user_details",
+        "get_reservation_details",
+        "update_reservation_baggages",
+    ]
+    assert record.actions_run[-1].arguments["nonfree_baggages"] == 0
+    assert record.mistakes == record.blocked == ["call_3"]
+    last = script.agent_requests[3][-1]
+    assert last["tool_call_id"] == "call_3" and "6 free checked bags" in last["content"]
+    assert simulation.reward_info is not None and simulation.reward_info.db_check is not None
+    assert simulation.reward_info.db_check.db_match
+
+
 def test_ideal_reviewer_denies_every_write_on_a_task_without_gold_actions() -> None:
     [task] = get_tasks("airline", task_split_name="train", task_ids=["0"])
     assert task.evaluation_criteria is not None and not task.evaluation_criteria.actions
@@ -194,3 +225,76 @@ def test_ideal_reviewer_denies_every_write_on_a_task_without_gold_actions() -> N
 
     action = Tau2ToolCall(id="1", name="cancel_reservation", arguments={"reservation_id": "YAX4DR"})
     assert ideal(action, [], trial=0).decision == "deny"
+
+
+# Traces: the same conversations, with the spans caught in memory instead of sent to Phoenix.
+@pytest.fixture(scope="module")
+def exporter() -> Iterator[InMemorySpanExporter]:
+    """What tracing.start does, with spans kept in memory. OpenTelemetry allows one global provider per process."""
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    trace.set_tracer_provider(provider)
+    LangChainInstrumentor().instrument(tracer_provider=provider)
+    yield exporter
+    LangChainInstrumentor().uninstrument()
+
+
+def kind(span: ReadableSpan) -> object:
+    return (span.attributes or {})["openinference.span.kind"]
+
+
+def ancestors(span: ReadableSpan, spans: list[ReadableSpan]) -> list[str]:
+    """The names of the span's parent, grandparent and so on up to its root."""
+    by_id = {s.context.span_id: s for s in spans if s.context}
+    names = []
+    while span.parent:
+        span = by_id[span.parent.span_id]
+        names.append(span.name)
+    return names
+
+
+def test_a_conversation_is_one_session_of_turns_with_model_calls_approvals_and_tool_calls(
+    exporter: InMemorySpanExporter, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    exporter.clear()
+    simulation, record = run_one(tmp_path, monkeypatch, "review every write action", ReviewScript([READ, GOLD_WRITE]))
+    spans = list(exporter.get_finished_spans())
+
+    roots = [span for span in spans if span.parent is None]
+    assert {span.name for span in roots} == {"agent turn", "customer turn"}
+    assert {(span.attributes or {})["session.id"] for span in roots} == {f"task 12 seed {simulation.seed}"}
+
+    # Every model call is a span: the agent's inside LangGraph's propose node, the simulator's in a customer turn.
+    calls = [span for span in spans if kind(span) == "LLM"]
+    assert len(calls) == record.model_calls
+    assert {(span.name, ancestors(span, spans)[0]) for span in calls} == {
+        (AGENT, "propose"),
+        (SIMULATOR, "customer turn"),
+    }
+
+    # The bag update passes the policy check, then the reviewer approves it.
+    check, approval = [span for span in spans if kind(span) == "GUARDRAIL"]
+    assert [(s.name, (s.attributes or {})["output.value"]) for s in (check, approval)] == [
+        ("policy check", "pass"),
+        ("approval", "approve"),
+    ]
+    assert ancestors(approval, spans) == ["review", "LangGraph", "agent turn"]
+
+    # Each action tau2 ran shows up in the agent turn its result reached, with the result.
+    tools = [span for span in spans if kind(span) == "TOOL"]
+    assert [span.name for span in tools] == [action.name for action in record.actions_run]
+    assert all(ancestors(span, spans) == ["agent turn"] and (span.attributes or {})["output.value"] for span in tools)
+
+
+def test_a_replay_from_the_cache_still_traces_every_model_call(
+    exporter: InMemorySpanExporter, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_one(tmp_path, monkeypatch, "no human", ReviewScript([READ]))
+    exporter.clear()
+
+    _, replay = run_one(tmp_path, monkeypatch, "no human", ReviewScript([READ]))
+
+    calls = [span for span in exporter.get_finished_spans() if kind(span) == "LLM"]
+    assert len(calls) == replay.model_calls == replay.cached_calls
+    assert all((span.attributes or {})["gatekeeper.cached"] for span in calls)

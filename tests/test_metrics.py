@@ -121,3 +121,29 @@ def test_a_wrong_action_retried_after_denials_is_one_mistake() -> None:
     result = metrics([denied])
 
     assert (result.mistakes_stopped, result.mistakes_let_through) == (1, 0)
+
+
+def test_a_correct_action_the_ai_reviewer_denied_counts_once_however_often_it_was_denied() -> None:
+    # c1 and c2 are the same correct action, denied twice by the AI; m is a mistake it denied, which is not counted.
+    correct = [action(action_id, reservation="X") for action_id in ("c1", "c2")]
+    denied = record("1", 0, 0.0).model_copy(
+        update={
+            "actions_proposed": [*correct, action("m")],
+            "reviews": [ai("c1", "deny"), ai("c2", "deny"), ai("m", "deny")],
+            "mistakes": ["m"],
+        }
+    )
+
+    result = metrics([denied])
+
+    assert (result.correct_actions_denied, result.mistakes_stopped) == (1, 1)
+
+
+def test_a_mistake_the_policy_check_blocked_is_stopped_without_a_review() -> None:
+    blocked = record("1", 0, 1.0).model_copy(
+        update={"actions_proposed": [action("m"), action("c")], "mistakes": ["m"], "blocked": ["m", "c"]}
+    )
+
+    result = metrics([blocked])
+
+    assert (result.human_load, result.mistakes_stopped, result.correct_actions_denied) == (0.0, 1, 1)

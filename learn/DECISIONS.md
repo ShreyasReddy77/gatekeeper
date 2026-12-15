@@ -153,3 +153,45 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Given up:** LangGraph interrupt + checkpointer (H6 no longer applies); a copied write-tool list; money = 5 tools.
 - **Interview:** "The gate reads the benchmark's own read/write marking, and the ideal reviewer uses the benchmark's
   own action comparison, so 'mistake' means exactly what the scorer would punish."
+
+## G18 - Communicate scoring: substring, not tau2's LLM judge (15 Dec 2026, ticket #5)
+- **Found:** train task 3 finished its conversation, then crashed in scoring: tau2's COMMUNICATE check ("did the
+  agent tell the customer X") calls a pinned OpenAI judge by default, and we have no paid key (401). 5 of 30 train
+  tasks have such a fact (3, 7, 11, 14, 23); every fact is a number ('4', '1628', '327', ...). Tasks scored before
+  this (12, 15, 17, 0, 1, 4) have none, so their results are unchanged.
+- **Options:** (a) tau2's `substring` scorer, the original tau-bench rule: free, deterministic, exact for numbers;
+  (b) point the judge at a free model through the gateway: a second model inside the score, not the pinned one
+  anyway; (c) pay OpenAI: against the zero-spend rule. **Chosen: (a)**, one config line in `eval.py` (his ok).
+- **Given up:** tau2's official leaderboard scoring (it requires the pinned semantic judge). A correct number said in
+  words ("four") would fail substring; we report scores as "tau2 airline, substring communicate scoring".
+- **Interview:** "The benchmark's scorer itself called a paid model; I switched to its original substring rule,
+  which checks numeric facts exactly and makes every score free and repeatable."
+
+## G19 - Fix for the taxonomy: a code check on bag updates (15 Dec 2026, ticket #5)
+- **Found:** 15 practice conversations, 5 failures: 3 simulator, 1 baggage allowance (17.2: Gold economy = 3 free,
+  agent used 2), 1 early transfer (12.2). Baggage had the most evidence (also the 3.0 near-miss on membership).
+- **Options:** (a) a prompt rule "read the allowance table carefully": cheap, but the model already has the table and
+  misread it; (b) a deterministic check in the graph: free bags = policy table[membership][cabin] x passengers, from
+  the reservation and user records the tools returned, block `update_reservation_baggages` if nonfree != max(0,
+  total - free) and tell the agent why; (c) a fix for the simulator failures: not ours to fix. **Chosen: (b)** (his ok).
+  Runs in every setup before any reviewer, so it costs a human nothing. Checked against all 5 gold bag updates in
+  tasks.json: it agrees with each (task 17 needs the cabin after the flight change, so it reads the latest record).
+- **Result:** 10/15 -> 11/15 on the same conversations; only 17.2 changed (NOTES). 5 new model calls.
+- **Changes the setups:** "no human" now means "every action that passes the policy check runs": the check is
+  part of the agent in every setup, so #6 compares human placement on top of it. A blocked action is kept in the
+  record (`blocked`) and counts like a denial: a blocked mistake is stopped, a blocked correct action is a
+  correct action denied (code review, #5).
+- **Given up:** an update made before the records were read passes unchecked (shortcut in code); bookings are not
+  checked (no failure needs it); the table is copied from the policy, so a policy change needs a code change.
+- **Interview:** "When the model got policy arithmetic wrong, I didn't ask it to try harder: I moved the arithmetic
+  into code that checks the write before it runs, and measured it on the same seeded conversations."
+
+## G20 - How the traces are made (15 Dec 2026, ticket #5)
+- **Chosen:** one manual LLM span inside `llm.complete` (cached calls traced too, so a free replay gives full traces),
+  not OpenInference's OpenAI auto-instrumentor (misses cached calls, one more dependency); tool spans made when the
+  result reaches the next agent turn, not by patching tau2 (E2); a GUARDRAIL span per approval and per policy check;
+  tracing only with `--trace`, so CI and plain runs need no Phoenix server. Plan: learn/plans/slice-04.md.
+- **Given up:** real tool durations (the span's time is not the tool's; tools take ms); one conversation at a time
+  (the session id is a module global, shortcut in tracing.py).
+- **Interview:** "Every model call goes through one function, so one span there traces every call, even the ones
+  replayed from cache."
