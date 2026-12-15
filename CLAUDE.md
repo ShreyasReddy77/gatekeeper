@@ -148,18 +148,18 @@ Keep a plain `NOTES.md` at the repo root as the running log of what was tried an
 ## Schedule
 
 His 12-week plan started on 23 November 2026. His daily routine comes first: 1 hour of interview
-practice. Applications and founder emails wait until the whole portfolio has shipped (about 26 Jan
-2027, D30); from then on the routine is 2 applications, 1 founder email and 1 hour of interview
+practice. Applications and founder emails wait until the whole portfolio has shipped (about 7 Jan
+2027, D30, D56); from then on the routine is 2 applications, 1 founder email and 1 hour of interview
 practice. Project work fills the rest of the day.
 
 | Project | Timebox | Target |
 |---|---|---|
 | 1. StoreScout (`C:\Sales-Agent`) | finish slices 7-9 | shipped 2 Dec 2026 |
-| 3. Gatekeeper: where the human sits in a support agent on tau2-bench airline (`C:\Gatekeeper`, D46-D55) | about 12 days | about 28 Dec 2026 |
+| 3. Gatekeeper: where the human sits in a support agent on tau2-bench airline (`C:\Gatekeeper`, D46-D56) | about 10 days; live backend dropped (D56) | about 24 Dec 2026 |
 | 3. Insider: an agent that learns a database on the job by writing its own skills (`C:\Insider`, D38-D41) | closed 11 Dec 2026, not shipped (his call): learned skills scored below no skill (61 vs 73 of 189) | closed 11 Dec 2026 |
-| 2. Showcase: version-aware AI answers on docs search | about 4 weeks + 4 days (D34, D36) | about 23 Jan 2027 |
-| Portfolio website | 2 days, built once all projects ship | about 26 Jan 2027 |
-| Buffer | about 2.9 weeks (3 days went to D34, 1 to D36, 3 to D38), plus about 12 days freed by closing Insider on 11 Dec instead of 23 Dec | the plan ends about 15 Feb 2027 |
+| 2. Showcase: version-aware AI answers on docs search | 10-12 days (D56; was about 4 weeks + 4 days, D34, D36) | about 5 Jan 2027 |
+| Portfolio website | 2 days, built once all projects ship | about 7 Jan 2027 |
+| Buffer | none planned since D56; overruns move the application start, never cut learning steps | applications from about 7 Jan 2027 |
 | Open-source track | alongside | 2-3 merged pull requests by mid-Feb |
 
 Learning steps make each slice slower. If a project runs over, cut slices from the end of its spec,

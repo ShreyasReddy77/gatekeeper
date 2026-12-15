@@ -36,6 +36,16 @@ He ran `/mattpocock-skills:implement` on #3 (= ok to plan slice-02). Branch `tic
    replay (earlier attempts filled the cache), so 243 s/conv is not real wall time; real kimi ~45-60 s/call.
    15 Dec: MODELS + NOTES updated, CI fixed (pinned Python 3.12), PR #13 green, merged, #3 closed. #3 DONE.
    NEXT: ticket #4 (review setups): plan learn/plans/slice-03.md first.
+   15 Dec ANSWERED (D56 in C:/My-Portfolio/DECISIONS.md, G16 here): live backend dropped (#7, #8 closed wontfix;
+   #9 absorbs site setup; #10 = Vercel only; #9 no longer blocked by #8; comment on #1). Showcase cut to 10-12 days.
+   Applications only AFTER Gatekeeper (~24 Dec) + showcase (~5 Jan) + website (~7 Jan), no quality cut. Open source
+   and job search: he runs them in his own folders (do NOT do them here). CLAUDE.md schedule updated in both
+   C:/Gatekeeper and C:/My-Portfolio. ARCHITECTURE redrawn without the live path.
+   Branch `ticket-4-review-setups` holds these doc changes (committed, pushed).
+   NEXT (on resume): write learn/plans/slice-03.md for #4 and show it; wait for `ok`. Setups per G14: no human,
+   money-only, AI reviewer (review-every-write DROPPED in G14, though #4's text still lists it); reviewer must not be
+   kimi; ideal reviewer = gold actions; rule for the 7 tasks without gold actions recorded before any measured run.
+   Start the final run (#6) as early as possible: ~75 h estimated wall time on NIM.
    Real acceptance run (background, log to session scratchpad):
    `uv run python -m gatekeeper.eval --run no-human-practice --setup "no human" --split train --tasks 12 15 17 -k 3`
    (~1.5-2 h kimi). Then re-run with `--run no-human-practice-rerun`: must print "model calls made: 0".
@@ -48,7 +58,8 @@ He ran `/mattpocock-skills:implement` on #3 (= ok to plan slice-02). Branch `tic
    Ticket report per CODING_STANDARDS O.
 
 ## Read on resume
-- PROGRESS.md (top), learn/plans/slice-02.md, src/gatekeeper/agent.py, eval.py, metrics.py, CODING_STANDARDS.md (E, O)
+- PROGRESS.md (top), `gh issue view 4`, learn/plans/slice-02.md (format), src/gatekeeper/agent.py, eval.py,
+  metrics.py, learn/DECISIONS.md G14-G16, CODING_STANDARDS.md (E, H, O)
 
 ## Previous chunk: Ticket #2 pilot gate (14 Dec 2026, DONE)
 

@@ -125,3 +125,11 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   pauses until a human reviews, #4/#7).
 - **Interview:** "I put the agent graph inside the benchmark's agent slot, so the benchmark still runs the tools
   and the scoring and my numbers stay comparable with everyone else's."
+
+## G16 - Live backend and Live page dropped (15 Dec 2026, D56)
+- **Chosen (his call):** tickets #7 (MCP tools, FastAPI, Postgres checkpoints, approvals) and #8's Live page are
+  dropped; #9 takes over the site setup from #8 and #10 deploys only the site to Vercel. The measured eval and its
+  result pages carry the project. A live backend returns only if a company-specific project needs one.
+- **Given up:** a live chat with an approvals inbox, Supabase checkpoints and Realtime, the MCP server, the paid
+  kimi API for the demo (G14). The 4 review setups, k=3 and the full test split stay (no cut to the measurement).
+- **Interview:** "I cut the live demo, not the measurement: the business question is answered by the numbers."
