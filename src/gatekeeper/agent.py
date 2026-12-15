@@ -158,11 +158,8 @@ def build_agent_graph(
                 if reviews[-1].decision == "escalate":
                     reviews.append(ideal(action, messages, trial))
         last_word = {review.action.id: review.decision for review in reviews}
-        state: Turn = {
-            "reviews": turn.get("reviews", []) + reviews,
-            "mistakes": turn.get("mistakes", [])
-            + [a.id for a in actions if a.name in WRITE_TOOLS and ideal(a, messages, trial).decision == "deny"],
-        }
+        mistakes = [a.id for a in actions if a.name in WRITE_TOOLS and ideal(a, messages, trial).decision == "deny"]
+        state: Turn = {"reviews": turn.get("reviews", []) + reviews, "mistakes": turn.get("mistakes", []) + mistakes}
         denied = {action.id for action in actions if last_word.get(action.id) == "deny"}
         if not denied:
             state["reply"] = final_reply(proposals, actions, state)
@@ -172,7 +169,7 @@ def build_agent_graph(
             state["reply"] = final_reply(proposals[:-1] + [stopped], [], state)
             return state
         # H2: the agent hears its action was denied and proposes again. shortcut: an approved action next to a
-        # denied one is held back too, so a plan never half-runs; rare, as the policy asks for one action at a time.
+        # denied one is held back too, so a plan never half-runs; run it alone if runs show held-back actions.
         state["messages"] = messages + [proposed]
         state["messages"] += [
             ToolMessage(

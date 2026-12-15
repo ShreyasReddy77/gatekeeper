@@ -54,3 +54,6 @@ path, new metrics on hand-built records.
 - **Q2.** AI reviewer = Gemini 3.5 Flash-Lite? Rec: yes; a weak reviewer is a real result, and escalation covers it.
 - Note: G14 dropped "review every write" from the final run, G16 says all 4 setups stay. It costs one line to build,
   so it is built here; whether #6 measures it is decided by wall time at #6.
+
+**Changed after approval (G17):** money tools = `cancel_reservation`, `send_certificate` only; after 3 denials the
+turn ends with a fixed "I can't complete that action" reply, not an error.

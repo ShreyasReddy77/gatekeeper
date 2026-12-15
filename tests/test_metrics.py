@@ -56,8 +56,8 @@ def test_pass_k_counts_only_tasks_correct_in_all_k_trials() -> None:
     assert result.seconds_per_conversation == 60
 
 
-def action(action_id: str) -> ToolCall:
-    return ToolCall(id=action_id, name="cancel_reservation", arguments={"reservation_id": "X"})
+def action(action_id: str, reservation: str = "") -> ToolCall:
+    return ToolCall(id=action_id, name="cancel_reservation", arguments={"reservation_id": reservation or action_id})
 
 
 def human(action_id: str, decision: Decision) -> Review:
@@ -74,6 +74,7 @@ def test_human_load_mistakes_and_escalation_rate() -> None:
     one = record("1", 0, 1.0).model_copy(
         update={
             "reviews": [ai("a", "escalate"), human("a", "deny"), ai("b", "approve")],
+            "actions_proposed": [action("a"), action("b")],
             "mistakes": ["a"],
             "actions_run": [action("b")],
         }
@@ -83,6 +84,7 @@ def test_human_load_mistakes_and_escalation_rate() -> None:
     two = record("1", 1, 0.0).model_copy(
         update={
             "reviews": [ai("c", "approve"), ai("d", "deny"), ai("e", "escalate"), human("e", "approve")],
+            "actions_proposed": [action("c"), action("d"), action("e")],
             "mistakes": ["c", "d"],
             "actions_run": [action("c"), action("e")],
         }
@@ -96,9 +98,26 @@ def test_human_load_mistakes_and_escalation_rate() -> None:
 
 
 def test_no_human_reviews_means_no_load_and_every_mistake_that_ran_let_through() -> None:
-    ran = record("1", 0, 0.0).model_copy(update={"mistakes": ["a"], "actions_run": [action("a")]})
+    ran = record("1", 0, 0.0).model_copy(
+        update={"actions_proposed": [action("a")], "mistakes": ["a"], "actions_run": [action("a")]}
+    )
 
     result = metrics([ran])
 
     assert (result.human_load, result.escalation_rate) == (0.0, 0.0)
     assert (result.mistakes_stopped, result.mistakes_let_through) == (0, 1)
+
+
+def test_a_wrong_action_retried_after_denials_is_one_mistake() -> None:
+    tries = [action(action_id, reservation="X") for action_id in ("a1", "a2", "a3")]
+    denied = record("1", 0, 0.0).model_copy(
+        update={
+            "actions_proposed": tries,
+            "reviews": [human(action_id, "deny") for action_id in ("a1", "a2", "a3")],
+            "mistakes": ["a1", "a2", "a3"],
+        }
+    )
+
+    result = metrics([denied])
+
+    assert (result.mistakes_stopped, result.mistakes_let_through) == (1, 0)
