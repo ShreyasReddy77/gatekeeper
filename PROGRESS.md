@@ -7,8 +7,9 @@
   counts like a denial. Scores are substring-scored (say so in the README). Phoenix only needed with `--trace`.
 
 ## Next step
-1. Read issue #6 (`gh issue view 6`), write learn/plans/slice-05.md (one screen + options table), show it, wait
-   for his ok. Branch from main.
+1. Plan learn/plans/slice-05.md written and shown (15 Dec): 4 setups, k=3, bootstrap-over-tasks CI, self-resume
+   on NIM 503 (10 min wait), psycopg upsert to `setup_results`, RLS anon SELECT only. Waiting for his ok or
+   changes (open: k=3 vs 4; 4 setups vs 3). Then branch `ticket-6-final-run` from main and build.
 
 ## Laptop power (15 Dec, his request)
 - Sleep on AC set to Never for long runs (was 10 min). When the project ships, restore:
@@ -16,7 +17,7 @@
 - Laptop ran low on memory once during a run (15 Dec); Phoenix server adds memory: keep other apps closed.
 
 ## Read on resume
-- PROGRESS.md, learn/DECISIONS.md G17-G20, NOTES.md (last two sections), src/gatekeeper/eval.py, issue #6
+- PROGRESS.md, learn/plans/slice-05.md, learn/DECISIONS.md G14 + G17-G20, src/gatekeeper/eval.py + metrics.py, issue #6
 
 ## Done tickets (details in NOTES, DECISIONS, git log)
 - #5 trace review + fix (15 Dec, PR #15): taxonomy 5 failures in 15 (3 simulator); bag policy check 10/15 -> 11/15.
