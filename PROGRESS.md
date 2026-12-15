@@ -1,6 +1,15 @@
 # Progress
 
-## Chunk: Ticket #4 review setups (15 Dec 2026), branch `ticket-4-review-setups`
+## Chunk: Ticket #4 review setups (15 Dec 2026) DONE
+- PR #14 merged 15 Dec, issue #4 closed, local main pulled. Results in NOTES (review-all pass^1 0.778 vs no human
+  0.556; AI reviewer 0.444: approved both mistakes, denied a correct action). Ticket report given in chat.
+
+## Next step
+- Ticket #5 (trace review + fix): plan first, `learn/plans/slice-04.md`. Carry in from #4 (see section below):
+  (a) why review-all re-run made 16 new calls in 15.2; (b) ask him whether to add a false-denial metric.
+- When the project ships: restore laptop sleep (section below).
+
+## Previous chunk: Chunk: Ticket #4 review setups (15 Dec 2026), branch `ticket-4-review-setups`
 - Plan `learn/plans/slice-03.md` APPROVED (he ran /implement #4). Answers: Q1 drop interrupt + checkpointer; Q2 AI
   reviewer = Gemini 3.5 Flash-Lite; money tools = cancel_reservation + send_certificate (G6, NOT the plan's 5).
   All recorded in G17 (DECISIONS), including the 7 no-gold-tasks rule.
