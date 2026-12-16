@@ -37,7 +37,7 @@ export default async function Replay() {
 
       <h2 className="mt-12 font-serif text-[28px] leading-[34px]">Featured</h2>
       <p className="mt-2 max-w-[68ch] text-ink-muted">
-        Chosen by a rule, not by hand: the first conversation of each kind of human moment.
+        Chosen by a rule, not by hand: the first conversation of each kind.
       </p>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {index.featured.map(({ kind, id }) => {
@@ -46,9 +46,9 @@ export default async function Replay() {
             <li key={kind}>
               <Link
                 href={`/replay/${id}`}
-                className="block h-full rounded-lg border border-amber-edge bg-amber-soft p-4 hover:border-ink"
+                className="block h-full rounded-lg border border-line bg-surface p-4 hover:border-ink"
               >
-                <span className="eyebrow block text-amber-text">{kind}</span>
+                <span className="eyebrow block">{kind}</span>
                 <span className="mt-2 block font-medium">
                   {trace.setup}, task {trace.task_id}, try {trace.trial + 1}
                 </span>

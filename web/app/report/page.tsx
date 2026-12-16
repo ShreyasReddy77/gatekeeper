@@ -37,14 +37,14 @@ export default async function Report() {
       <h2 className={H2}>Recommendation</h2>
       {headline.kind === "fewer clicks" ? (
         <p className="mt-2">
-          Use <strong>{best.setup}</strong>. It needs {pct(headline.value)} fewer human clicks than reviewing every
+          Use <span className="font-semibold">{best.setup}</span>. It needs {pct(headline.value)} fewer human clicks than reviewing every
           write action ({clicksPer100(best.human_load)} against {clicksPer100(reviewAll.human_load)} per 100
           conversations), and got {pct(best.pass_k)} of {tasks} tasks right on all {k} tries, against{" "}
           {pct(reviewAll.pass_k)} when a human reviews every write.
         </p>
       ) : (
         <p className="mt-2">
-          Use <strong>{REVIEW_ALL}</strong>. It got {pct(best.pass_k)} of {tasks} tasks right on all {k} tries, and
+          Use <span className="font-semibold">{REVIEW_ALL}</span>. It got {pct(best.pass_k)} of {tasks} tasks right on all {k} tries, and
           no setup with fewer human clicks came within its 95% interval.
         </p>
       )}
@@ -54,26 +54,27 @@ export default async function Report() {
       </p>
 
       <h2 className={H2}>The numbers</h2>
+      <p className="eyebrow mt-3 min-[480px]:hidden print:hidden">Scroll the table sideways &rarr;</p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full border-collapse text-right text-sm">
           <thead>
             <tr className="border-b border-line">
-              <th scope="col" className="py-2 pr-3 print:py-1 text-left font-medium">
+              <th scope="col" className="sticky left-0 bg-bg py-2 pr-3 text-left font-semibold print:py-1">
                 Setup
               </th>
-              <th scope="col" className="px-2 py-2 print:py-1 font-medium">
+              <th scope="col" className="px-2 py-2 print:py-1 font-semibold">
                 All {k} tries (95% CI)
               </th>
-              <th scope="col" className="px-2 py-2 print:py-1 font-medium">
+              <th scope="col" className="px-2 py-2 print:py-1 font-semibold">
                 Per try
               </th>
-              <th scope="col" className="px-2 py-2 print:py-1 font-medium">
+              <th scope="col" className="px-2 py-2 print:py-1 font-semibold">
                 Clicks / 100
               </th>
-              <th scope="col" className="px-2 py-2 print:py-1 font-medium">
+              <th scope="col" className="px-2 py-2 print:py-1 font-semibold">
                 Mistakes stopped / through
               </th>
-              <th scope="col" className="py-2 pl-2 print:py-1 font-medium">
+              <th scope="col" className="py-2 pl-2 print:py-1 font-semibold">
                 Correct denied
               </th>
             </tr>
@@ -81,7 +82,7 @@ export default async function Report() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.setup} className="border-b border-line">
-                <th scope="row" className={`py-2 pr-3 text-left print:py-1 ${row === best ? "font-semibold" : "font-normal"}`}>
+                <th scope="row" className={`sticky left-0 bg-bg py-2 pr-3 text-left print:py-1 ${row === best ? "font-semibold" : "font-normal"}`}>
                   {row.setup}
                 </th>
                 <td className="whitespace-nowrap px-2 py-2 print:py-1">
@@ -139,7 +140,7 @@ export default async function Report() {
           tau2&rsquo;s paid LLM judge, so these are not leaderboard scores.
         </li>
         <li>
-          Some failures are the simulated customer&rsquo;s, not the agent&rsquo;s: 3 of 5 in the practice runs.
+          Some failures are the simulated customer&rsquo;s, not the agent&rsquo;s; every conversation is in the Replay to check.
         </li>
         <li>The airline is fictional; the benchmark is real and public.</li>
       </ul>

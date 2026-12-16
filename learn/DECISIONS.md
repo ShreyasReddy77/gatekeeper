@@ -227,6 +227,11 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Changed while building:** no `motion` (Framer Motion) dependency: the trace player's moves are a few CSS
   transitions, so a library added weight and nothing else. The report prints in light colours even on a dark screen
   (the dark tokens are `screen` only) and fits one page at A4 and at Letter, checked by printing to PDF.
+- **Found in review:** amber marks only human decisions, so policy blocks and AI-reviewer nodes stay neutral and
+  <kbd>H</kbd> skips them (the plan said ticks for policy blocks too; the brief's amber rule wins), and the featured
+  cards are neutral. The final export now refuses a setup without its conversations file, and the practice export
+  refuses test tasks. `GATEKEEPER_PRACTICE=1` on Vercel would still ship practice data, under its banner: #10 must
+  set only the two Supabase variables.
 - **Given up:** new results show only after a rebuild (one Vercel redeploy); the human's "time it took" on a review
   (the eval's ideal reviewer answers at once, so any number would be invented); page tests (spec: none).
 - **Interview:** "The site reads the results at build time, so it keeps working when the free database pauses, and

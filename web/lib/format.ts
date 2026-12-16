@@ -1,6 +1,6 @@
 /** 0.4567 -> "46%". Every rate in setup_results is a 0-1 fraction. */
-export function pct(fraction: number, digits = 0): string {
-  return `${(fraction * 100).toFixed(digits)}%`;
+export function pct(fraction: number): string {
+  return `${(fraction * 100).toFixed(0)}%`;
 }
 
 /** human_load is human clicks per conversation; the site shows clicks per 100 conversations. */

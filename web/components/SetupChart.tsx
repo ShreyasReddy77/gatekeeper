@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { ReviewSetup, SetupResult } from "@/lib/data";
 import { clicksPer100, pct } from "@/lib/format";
@@ -31,6 +31,8 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640); // the prerendered width; measured after the page loads
   const [active, setActive] = useState<number | null>(null);
+  const tip = useRef<HTMLDivElement>(null);
+  const [below, setBelow] = useState(false); // tooltip under the dot when above it would leave the screen
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
@@ -66,6 +68,13 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
   const leftOf = (x: number) => x > PAD.left + plotWidth * 0.6; // labels near the right edge go to the dot's left
   const shown = active === null ? null : dots[active];
   const k = rows[0].k;
+  const shownY = shown?.y;
+
+  // Measured before paint, so a tall tooltip (3 setups on one dot) never flashes off a short landscape screen.
+  useLayoutEffect(() => {
+    if (shownY === undefined || !tip.current) return;
+    setBelow(box.current!.getBoundingClientRect().top + shownY - 14 - tip.current.offsetHeight < 0);
+  }, [shownY]);
 
   return (
     <div ref={box} className="relative mt-8">
@@ -156,8 +165,10 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
 
       {shown && (
         <div
-          className="pointer-events-none absolute w-60 -translate-x-1/2 -translate-y-full rounded-lg border border-line bg-surface p-3 text-sm shadow-sm"
-          style={{ left: Math.min(Math.max(shown.x, 128), width - 128), top: shown.y - 14 }}
+          ref={tip}
+          className={`pointer-events-none absolute w-60 -translate-x-1/2 rounded-lg border border-line bg-surface p-3 text-sm shadow-sm ${below ? "" : "-translate-y-full"}`}
+          // 128 = half the tooltip's w-60 (120 px) plus 8, so it never pokes past the chart's sides.
+          style={{ left: Math.min(Math.max(shown.x, 128), width - 128), top: below ? shown.y + 14 : shown.y - 14 }}
         >
           {shown.rows.map((row) => (
             <dl key={row.setup} className="[&+&]:mt-3">

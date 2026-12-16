@@ -17,7 +17,7 @@ from typing import Any
 
 from gatekeeper.agent import ReviewSetup
 from gatekeeper.eval import RUNS_DIR
-from gatekeeper.final import SETUPS, SetupResult, setup_result
+from gatekeeper.final import SETUPS, TEST_TASKS, SetupResult, setup_result
 from gatekeeper.metrics import TrialRecord, metrics, pass_hat_ci, read_records
 
 WEB_DATA = Path(__file__).resolve().parents[2] / "web" / "data"
@@ -87,8 +87,13 @@ def export(runs: dict[ReviewSetup, str], runs_dir: Path, out_dir: Path, practice
     for setup, run in runs.items():
         conversations_path = runs_dir / f"{run}.conversations.jsonl"
         if not conversations_path.exists():
+            if not practice:
+                raise ValueError(f"{run}: no conversations file, so its traces cannot be exported")
             continue
         records = read_records(runs_dir / f"{run}.jsonl")
+        sealed = {record.task_id for record in records} & TEST_TASKS
+        if practice and sealed:
+            raise ValueError(f"{run}: practice traces would publish test tasks {sorted(sealed, key=int)}")
         conversations = [json.loads(line) for line in conversations_path.read_text(encoding="utf-8").splitlines()]
         for record, conversation in zip(records, conversations, strict=True):
             # save() writes both files in the same order; check it rather than trust it.

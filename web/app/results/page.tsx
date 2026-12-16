@@ -91,19 +91,20 @@ export default async function Results() {
       <p className="mt-4 max-w-[68ch]">
         Each setup ran the same {tasks} test tasks {k} times. &ldquo;Right on all tries&rdquo; counts a task only if all{" "}
         {k} tries got it right. The recommended setup ({best.setup}) is marked with a bar: the fewest human clicks
-        among setups whose score is within the 95% interval of reviewing every write action, a rule fixed before the
+        among setups whose score is not below the 95% interval&rsquo;s lower bound for reviewing every write action, a rule fixed before the
         results were in.
       </p>
 
-      <div className="mt-10 hidden overflow-x-auto min-[480px]:block">
+      <p className="eyebrow mt-10 hidden min-[480px]:block lg:hidden">Scroll the table sideways &rarr;</p>
+      <div className="mt-2 hidden overflow-x-auto min-[480px]:block lg:mt-10">
         <table className="w-full border-collapse text-right text-sm">
           <thead className="bg-sunk">
             <tr>
-              <th scope="col" className="px-3 py-2 text-left font-medium">
+              <th scope="col" className="sticky left-0 bg-sunk px-3 py-2 text-left font-semibold">
                 Setup
               </th>
               {COLUMNS.map((column) => (
-                <th key={column.label} scope="col" className="px-3 py-2 align-bottom font-medium">
+                <th key={column.label} scope="col" className="px-3 py-2 align-bottom font-semibold">
                   {column.label}
                 </th>
               ))}
@@ -114,7 +115,7 @@ export default async function Results() {
               <tr key={row.setup} className="border-b border-line">
                 <th
                   scope="row"
-                  className={`px-3 py-3 text-left font-medium ${row === best ? "border-l-3 border-vivid" : ""}`}
+                  className={`sticky left-0 bg-bg px-3 py-3 text-left font-semibold ${row === best ? "border-l-3 border-vivid" : ""}`}
                 >
                   {row.setup}
                   {row === best && <span className="eyebrow block">recommended</span>}

@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-screen flex-col font-sans">
         {PRACTICE && (
           <p className="eyebrow border-b border-line bg-sunk px-4 py-2 text-center text-ink">
-            Practice data · train tasks, not the final run
+            Practice data · practice tasks, not the final run
           </p>
         )}
         <header className="border-b border-line">

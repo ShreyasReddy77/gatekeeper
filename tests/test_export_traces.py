@@ -1,5 +1,6 @@
 """Tests for the trace export: human moments joined to their step, long tool results cut, featured conversations
-chosen by rule, and the final export refusing an incomplete run. Files are hand-written to tmp_path."""
+chosen by rule, and the export refusing an incomplete run, a missing conversations file or test tasks in
+practice traces. Files are hand-written to tmp_path."""
 
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ from test_metrics import action, ai, human, record
 
 from gatekeeper import export_traces
 from gatekeeper.export_traces import RESULT_CUT, export
-from gatekeeper.final import SETUPS
+from gatekeeper.final import SETUPS, TEST_TASKS
 from gatekeeper.metrics import TrialRecord
 
 
@@ -81,9 +82,7 @@ def test_featured_takes_the_first_conversation_of_each_kind(tmp_path: Path) -> N
     assert len(index["traces"]) == 4
 
 
-def test_the_final_export_refuses_a_setup_with_missing_conversations(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_the_final_export_refuses_an_incomplete_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for setup in SETUPS:
         run = "final-" + setup.replace(" ", "-")
         write_run(tmp_path, run, [record("2", 0, 1.0)], [conversation("2", 0, [])])
@@ -94,3 +93,18 @@ def test_the_final_export_refuses_a_setup_with_missing_conversations(
     with pytest.raises(ValueError, match="expected 20"):
         export_traces.main()
     assert not (tmp_path / "web").exists()
+
+
+def test_the_final_export_refuses_a_run_without_its_conversations(tmp_path: Path) -> None:
+    (tmp_path / "run.jsonl").write_text(record("12", 0, 1.0).model_dump_json(), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="no conversations file"):
+        export({"no human": "run"}, tmp_path, tmp_path / "web", practice=False)
+
+
+def test_the_practice_export_refuses_test_tasks(tmp_path: Path) -> None:
+    task = min(TEST_TASKS, key=int)
+    write_run(tmp_path, "run", [record(task, 0, 1.0)], [conversation(task, 0, [])])
+
+    with pytest.raises(ValueError, match="test tasks"):
+        export({"no human": "run"}, tmp_path, tmp_path / "web", practice=True)
