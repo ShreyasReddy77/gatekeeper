@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+/* docs/DESIGN-BRIEF.md section 3. Amber means one thing: a human is needed. */
+:root {
+  --bg: #faf8f3;
+  --surface: #ffffff;
+  --sunk: #f2eee5;
+  --line: #e4ded2;
+  --ink: #14161f;
+  --ink-muted: #5b5e6b;
+  --amber: #f2a93b;
+  --amber-edge: #b8740f;
+  --amber-text: #8a5300;
+  --amber-soft: #fcefd5;
+  --vivid: #3b4ef0;
+  --ok: #1e7348;
+  --deny: #b42830;
+  --chart-neutral: #8e9099;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1016;
+    --surface: #161922;
+    --sunk: #1d212c;
+    --line: #2a2f3b;
+    --ink: #eeeae1;
+    --ink-muted: #a2a5b2;
+    --amber: #f5b041;
+    --amber-edge: #f5b041;
+    --amber-text: #f4b451;
+    --amber-soft: #33260f;
+    --vivid: #8fa0ff;
+    --ok: #52c98f;
+    --deny: #f27c82;
+    --chart-neutral: #7d8090;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-amber: var(--amber);
+  --color-amber-edge: var(--amber-edge);
+  --color-amber-text: var(--amber-text);
+  --color-amber-soft: var(--amber-soft);
+  --color-vivid: var(--vivid);
+  --color-ok: var(--ok);
+  --color-deny: var(--deny);
+  --color-chart-neutral: var(--chart-neutral);
+  --font-serif: var(--font-instrument-serif);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  body {
+    font-size: 17px;
+    line-height: 28px;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--vivid);
+  outline-offset: 2px;
+}
+
+.eyebrow {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+/* The chart's one-time reveal (brief, wow #2): neutral dots, then the recommended dot, the Pareto line, the note. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.reveal-neutral {
+  animation: fade-in 240ms var(--ease-enter) both;
+}
+.reveal-vivid {
+  animation: fade-in 240ms var(--ease-enter) 300ms both;
+}
+.reveal-line {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: draw 400ms var(--ease-enter) 540ms forwards;
+}
+.reveal-note {
+  animation: fade-in 200ms var(--ease-enter) 940ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-neutral,
+  .reveal-vivid,
+  .reveal-note {
+    animation: none;
+  }
+  .reveal-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
