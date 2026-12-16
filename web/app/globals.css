@@ -73,9 +73,20 @@ body {
   }
 }
 
-:focus-visible {
-  outline: 2px solid var(--vivid);
-  outline-offset: 2px;
+/* In the base layer so a utility (outline-none on the chart dots) can override it. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--vivid);
+    outline-offset: 2px;
+  }
+}
+
+/* A halo in the page colour so chart text stays readable where the dashed line crosses it. */
+.halo {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .eyebrow {

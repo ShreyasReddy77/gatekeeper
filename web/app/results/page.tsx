@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 import { getResults, type SetupResult } from "@/lib/data";
 import { clicksPer100, pct } from "@/lib/format";
@@ -9,7 +10,7 @@ export const metadata: Metadata = { title: "Results · Gatekeeper" };
 type Column = {
   label: string;
   value: (row: SetupResult) => number;
-  show: (row: SetupResult) => string;
+  show: (row: SetupResult) => ReactNode;
   better: "higher" | "lower";
 };
 
@@ -17,7 +18,15 @@ const COLUMNS: Column[] = [
   {
     label: "Right on all tries (pass^k, 95% CI)",
     value: (row) => row.pass_k,
-    show: (row) => `${pct(row.pass_k)} (${pct(row.pass_k_low)} to ${pct(row.pass_k_high)})`,
+    // The interval stays muted, so "best" marks only the score itself.
+    show: (row) => (
+      <>
+        {pct(row.pass_k)}{" "}
+        <span className="font-normal text-ink-muted">
+          ({pct(row.pass_k_low)} to {pct(row.pass_k_high)})
+        </span>
+      </>
+    ),
     better: "higher",
   },
   { label: "Right per try (pass^1)", value: (row) => row.pass_1, show: (row) => pct(row.pass_1), better: "higher" },
@@ -111,7 +120,7 @@ export default async function Results() {
                   {row === best && <span className="eyebrow block">recommended</span>}
                 </th>
                 {COLUMNS.map((column) => (
-                  <td key={column.label} className={`px-3 py-3 ${tone(column, row)}`}>
+                  <td key={column.label} className={`whitespace-nowrap px-3 py-3 ${tone(column, row)}`}>
                     {column.show(row)}
                   </td>
                 ))}
@@ -133,7 +142,7 @@ export default async function Results() {
               {COLUMNS.map((column) => (
                 <div key={column.label} className="flex justify-between gap-4">
                   <dt className="text-ink-muted">{column.label}</dt>
-                  <dd className={`text-right ${tone(column, row)}`}>{column.show(row)}</dd>
+                  <dd className={`whitespace-nowrap text-right ${tone(column, row)}`}>{column.show(row)}</dd>
                 </div>
               ))}
             </dl>

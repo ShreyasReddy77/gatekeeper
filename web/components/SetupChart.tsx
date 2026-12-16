@@ -42,7 +42,8 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
   const { top, step } = xAxis(Math.max(...rows.map((row) => row.human_load * 100)));
   const plotWidth = width - PAD.left - PAD.right;
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
-  const sx = (clicks: number) => PAD.left + (clicks / top) * plotWidth;
+  const INSET = 12; // keeps a dot at 0 clicks off the y axis numbers
+  const sx = (clicks: number) => PAD.left + INSET + (clicks / top) * (plotWidth - INSET);
   const sy = (fraction: number) => PAD.top + (1 - fraction) * plotHeight;
 
   const dots: Dot[] = [];
@@ -135,7 +136,7 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
                 x={leftOf(dot.x) ? dot.x - 12 : dot.x + 12}
                 y={dot.y + 4}
                 textAnchor={leftOf(dot.x) ? "end" : "start"}
-                className="fill-ink text-[13px]"
+                className="halo fill-ink text-[13px]"
               >
                 {label}
               </text>
@@ -147,7 +148,7 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
           x={winner.x}
           y={winner.y < PAD.top + 32 ? winner.y + 30 : winner.y - 16}
           textAnchor={leftOf(winner.x) ? "end" : "start"}
-          className="reveal-note fill-ink font-serif text-[18px] italic"
+          className="reveal-note halo fill-ink font-serif text-[18px] italic"
         >
           {recommended === "no human" ? "no human needed here" : "the human sits here"}
         </text>
