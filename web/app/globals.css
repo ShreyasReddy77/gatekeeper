@@ -93,9 +93,10 @@ body {
     opacity: 0;
   }
 }
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
+/* A left-to-right wipe, not a dash-offset draw, so the Pareto line keeps its dashes. */
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
 }
 .reveal-neutral {
@@ -105,9 +106,7 @@ body {
   animation: fade-in 240ms var(--ease-enter) 300ms both;
 }
 .reveal-line {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  animation: draw 400ms var(--ease-enter) 540ms forwards;
+  animation: wipe 400ms var(--ease-enter) 540ms both;
 }
 .reveal-note {
   animation: fade-in 200ms var(--ease-enter) 940ms both;
@@ -116,11 +115,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .reveal-neutral,
   .reveal-vivid,
-  .reveal-note {
-    animation: none;
-  }
+  .reveal-note,
   .reveal-line {
     animation: none;
-    stroke-dashoffset: 0;
   }
 }
