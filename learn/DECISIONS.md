@@ -215,3 +215,19 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Given up:** a Wilson interval (one formula, wrong here); per-trial rows in Supabase (nothing in #9 needs them).
 - **Interview:** "My confidence interval resamples tasks, not conversations, because three tries at the same task
   are not three independent samples."
+
+## G22 - Result pages (16 Dec 2026, ticket #9)
+- **Chosen (plan slice-06, agreed with /implement):** a static Next.js 16 + Tailwind 4 site in `web/`
+  (`output: "export"`) that reads Supabase `setup_results` once, at build time, so a paused free Supabase project
+  cannot empty the site. Traces: all conversations, slimmed by `gatekeeper.export_traces` (tool results cut to
+  2,000 characters, reviews joined by call id) into committed JSON; featured traces picked by a rule (first of each
+  kind), not by hand. The recommended setup comes from a rule fixed before the results: among setups whose pass^3 is
+  not below review-all's 95% lower bound, the fewest human clicks (`web/lib/recommend.ts`, node tests). Chart:
+  hand-written SVG with a CSS reveal. Practice data builds only with `GATEKEEPER_PRACTICE=1`, under a banner.
+- **Changed while building:** no `motion` (Framer Motion) dependency: the trace player's moves are a few CSS
+  transitions, so a library added weight and nothing else. The report prints in light colours even on a dark screen
+  (the dark tokens are `screen` only) and fits one page at A4 and at Letter, checked by printing to PDF.
+- **Given up:** new results show only after a rebuild (one Vercel redeploy); the human's "time it took" on a review
+  (the eval's ideal reviewer answers at once, so any number would be invented); page tests (spec: none).
+- **Interview:** "The site reads the results at build time, so it keeps working when the free database pauses, and
+  the rule that picks the recommended setup was written and tested before the final numbers existed."
