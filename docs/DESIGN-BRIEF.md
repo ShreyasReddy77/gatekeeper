@@ -4,9 +4,9 @@ Stack: Next.js + Tailwind on Vercel, Framer Motion for the few animated parts. F
 
 ## 1. The design idea
 
-**A calm, editorial control room where everything is quiet ink on warm paper, except the moment a human is needed, which glows amber.**
+**A calm, editorial control room: warm near-black, hairline frames, serif numbers, and one coral accent that also marks every moment a human decides.**
 
-Every visual decision follows from that. Amber is never decoration; if a founder sees amber, a human is about to act or has just acted.
+(Rewritten by G23, 16 Dec 2026. The first version was "ink on warm paper, amber only when a human is needed"; he found it plain and generic.)
 
 ## 2. References (checked live, Dec 2026)
 
@@ -27,30 +27,32 @@ Where to look for more: Awwwards (SOTD filtered by "Technology"), Land-book, Lap
 
 ## 3. Color tokens
 
-Contrast ratios were computed against the page background (WCAG AA: 4.5:1 for text, 3:1 for UI edges).
+**Since G23 (16 Dec 2026):** one fixed warm-dark theme (variant A, after primora.xyz), no light/dark switch; print is
+always light. The tokens live in `web/app/globals.css`. Contrast is against `bg` (WCAG AA: 4.5:1 text, 3:1 UI).
 
-| Token | Light | Dark | Use | Contrast (L / D) |
+| Token | Screen | Print | Use | Contrast on `bg` |
 |---|---|---|---|---|
-| `bg` | `#FAF8F3` | `#0E1016` | page | n/a |
-| `surface` | `#FFFFFF` | `#161922` | cards, chat panel | n/a |
-| `sunk` | `#F2EEE5` | `#1D212C` | trace rail, table header | n/a |
-| `line` | `#E4DED2` | `#2A2F3B` | hairlines (decorative only) | n/a |
-| `ink` | `#14161F` | `#EEEAE1` | text, primary buttons | 17.0 / 15.8 |
-| `ink-muted` | `#5B5E6B` | `#A2A5B2` | secondary text | 6.1 / 7.8 |
-| `amber` | `#F2A93B` | `#F5B041` | **human needed**: fills, dots | text on it is `ink`: 9.0 / 9.6 |
-| `amber-edge` | `#B8740F` | `#F5B041` | amber borders, focus on amber | 3.6 / 10.1 (UI, 3:1) |
-| `amber-text` | `#8A5300` | `#F4B451` | amber words ("Waiting for you") | 6.0 / 10.4 |
-| `amber-soft` | `#FCEFD5` | `#33260F` | pending card background | `amber-text` on it: 5.6 / 8.1 |
-| `vivid` | `#3B4EF0` | `#8FA0FF` | **vibrant touch**: the recommended setup in charts, focus rings, one hero underline | 5.6 / 7.8 |
-| `ok` | `#1E7348` | `#52C98F` | approved | 5.5 / 9.2 |
-| `deny` | `#B42830` | `#F27C82` | denied | 6.0 / 7.2 |
-| `chart-neutral` | `#8E9099` | `#7D8090` | the other 3 setups | 3.0 / 4.9 (graphic) |
+| `bg` | `#100E11` | `#FFFFFF` | page | n/a |
+| `surface` | `#1A171B` | `#FFFFFF` | cards, agent messages, tooltip | n/a |
+| `sunk` | `#1F1B20` | `#F2EEE8` | table header, customer messages | n/a |
+| `line` | `#322C33` | `#D9D0C5` | hairline frames (decorative only) | 1.4 |
+| `ink` | `#F3EEE8` | `#1A1517` | text, play button | 16.7 |
+| `ink-muted` | `#A89FA3` | `#5F5658` | secondary text | 7.5 (6.6 on `sunk`) |
+| `human` / `human-edge` | `#F96D57` | `#C2412C` | **human moments**: rail node edge, scrubber ticks, H button | 6.7 |
+| `human-text` | `#FB8A78` | `#A3361F` | human words ("Human review") | 8.2 (7.0 on `human-soft`) |
+| `human-soft` | `#2C1B19` | `#FBE9E5` | human node and H button fill | n/a |
+| `vivid` | `#F96D57` | `#C2412C` | coral accent: primary buttons, italic heading word, recommended setup, focus ring | 6.7 |
+| `violet` | `#A565F2` | `#7424C9` | second accent: frame-corner squares only | 5.3 |
+| `ok` | `#6FCF97` | `#1E7348` | approved | 10.1 |
+| `deny` | `#F2708A` | `#B42830` | denied (rose, with the word and a mark, so not colour alone) | 6.8 |
+| `chart-neutral` | `#776E74` | `#93898A` | the other 3 setups | 3.9 (graphic) |
 
 Rules:
-- Light-mode `amber` fill against the page is only 1.9:1, so an amber fill always gets an `amber-edge` border or holds `ink` text.
-- `vivid` appears at most once per screen.
-- Never put white text on amber.
-- Define tokens as CSS variables on `:root` and `.dark`, mapped in `tailwind.config`.
+- Human moments stay marked (node, tick, label, H button), but coral is no longer reserved for them: it is also the
+  site's accent (G23). The word ("Human review") and the H key carry the meaning, not the colour alone.
+- Text on a coral fill is `bg` (6.7:1), never white.
+- Frames: 1px `line` borders around page sections, 7px coral and violet squares where the lines cross
+  (`components/Frame.tsx`); square corners everywhere except chart dots.
 
 ## 4. Type
 
@@ -143,10 +145,10 @@ Animation:
 - Purple-to-blue "AI" gradients, aurora meshes or glowing orbs.
 - Glassmorphism, frosted panels stacked on blur.
 - Stock 3D blobs, robot or brain illustrations, sparkle ✨ icons for "AI".
-- Amber used as decoration, for links, or as the brand color. It means one thing only.
+- More than two accents (coral, violet), or coral and violet mixed in one element.
 - Count-up numbers, fake live counters, invented logos or testimonials.
 - Scroll-jacking, parallax, cursor followers, marquee text.
-- Dark-mode-only "hacker" styling. The default is light paper.
+- "Hacker" dark styling (neon green, terminal glow). The dark here is warm and editorial (G23).
 - Legends on 4-item charts, pie charts, 3D charts, dual axes.
 - More than 3 font families or more than 2 weights per family on one screen.
 

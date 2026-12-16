@@ -46,7 +46,7 @@ export function railNodes(steps: Step[]): RailNode[] {
   return nodes;
 }
 
-/** Rail positions where a human decided: the amber ticks, and where H jumps. */
+/** Rail positions where a human decided: the human ticks, and where H jumps. */
 export function humanMoments(nodes: RailNode[]): number[] {
   return nodes.flatMap((node, index) => (node.kind === "review" && node.human ? [index] : []));
 }

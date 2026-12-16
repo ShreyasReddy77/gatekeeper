@@ -166,7 +166,7 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
       {shown && (
         <div
           ref={tip}
-          className={`pointer-events-none absolute w-60 -translate-x-1/2 rounded-lg border border-line bg-surface p-3 text-sm shadow-sm ${below ? "" : "-translate-y-full"}`}
+          className={`pointer-events-none absolute w-60 -translate-x-1/2 border border-line bg-surface p-3 text-sm shadow-sm ${below ? "" : "-translate-y-full"}`}
           // 128 = half the tooltip's w-60 (120 px) plus 8, so it never pokes past the chart's sides.
           style={{ left: Math.min(Math.max(shown.x, 128), width - 128), top: below ? shown.y + 14 : shown.y - 14 }}
         >

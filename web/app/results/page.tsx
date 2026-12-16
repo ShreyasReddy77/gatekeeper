@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import Frame from "@/components/Frame";
 import { getResults, type SetupResult } from "@/lib/data";
 import { clicksPer100, pct } from "@/lib/format";
 import { recommend } from "@/lib/recommend";
@@ -83,78 +84,82 @@ export default async function Results() {
     isBest(column, rows, row) ? "font-semibold text-ink" : "text-ink-muted";
 
   return (
-    <section className="py-16 md:py-24">
-      <p className="eyebrow">Results</p>
-      <h1 className="mt-4 font-serif text-[40px] leading-[44px] md:text-[56px] md:leading-[60px]">
-        Four setups, one <em>agent</em>
-      </h1>
-      <p className="mt-4 max-w-[68ch]">
-        Each setup ran the same {tasks} test tasks {k} times. &ldquo;Right on all tries&rdquo; counts a task only if all{" "}
-        {k} tries got it right. The recommended setup ({best.setup}) is marked with a bar: the fewest human clicks
-        among setups whose score is not below the 95% interval&rsquo;s lower bound for reviewing every write action, a rule fixed before the
-        results were in.
-      </p>
+    <div className="py-10 md:py-16">
+      <Frame first className="p-6 md:p-10">
+        <p className="eyebrow">Results</p>
+        <h1 className="mt-4 font-serif text-[40px] leading-[44px] md:text-[56px] md:leading-[60px]">
+          Four setups, one <em>agent</em>
+        </h1>
+        <p className="mt-4 max-w-[68ch]">
+          Each setup ran the same {tasks} test tasks {k} times. &ldquo;Right on all tries&rdquo; counts a task only if all{" "}
+          {k} tries got it right. The recommended setup ({best.setup}) is marked with a bar: the fewest human clicks
+          among setups whose score is not below the 95% interval&rsquo;s lower bound for reviewing every write action, a rule fixed before the
+          results were in.
+        </p>
+      </Frame>
 
-      <p className="eyebrow mt-10 hidden min-[480px]:block lg:hidden">Scroll the table sideways &rarr;</p>
-      <div className="mt-2 hidden overflow-x-auto min-[480px]:block lg:mt-10">
-        <table className="w-full border-collapse text-right text-sm">
-          <thead className="bg-sunk">
-            <tr>
-              <th scope="col" className="sticky left-0 bg-sunk px-3 py-2 text-left font-semibold">
-                Setup
-              </th>
-              {COLUMNS.map((column) => (
-                <th key={column.label} scope="col" className="px-3 py-2 align-bottom font-semibold">
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.setup} className="border-b border-line">
-                <th
-                  scope="row"
-                  className={`sticky left-0 bg-bg px-3 py-3 text-left font-semibold ${row === best ? "border-l-3 border-vivid" : ""}`}
-                >
-                  {row.setup}
-                  {row === best && <span className="eyebrow block">recommended</span>}
+      <Frame className="p-6 md:p-10">
+        <p className="eyebrow hidden min-[480px]:block lg:hidden">Scroll the table sideways &rarr;</p>
+        <div className="mt-2 hidden overflow-x-auto min-[480px]:block lg:mt-0">
+          <table className="w-full border-collapse text-right text-sm">
+            <thead className="bg-sunk">
+              <tr>
+                <th scope="col" className="sticky left-0 bg-sunk px-3 py-2 text-left font-semibold">
+                  Setup
                 </th>
                 {COLUMNS.map((column) => (
-                  <td key={column.label} className={`whitespace-nowrap px-3 py-3 ${tone(column, row)}`}>
-                    {column.show(row)}
-                  </td>
+                  <th key={column.label} scope="col" className="px-3 py-2 align-bottom font-semibold">
+                    {column.label}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <ul className="mt-10 space-y-4 min-[480px]:hidden">
-        {rows.map((row) => (
-          <li
-            key={row.setup}
-            className={`rounded-lg border border-line bg-surface p-4 ${row === best ? "border-l-3 border-l-vivid" : ""}`}
-          >
-            <h2 className="font-semibold">{row.setup}</h2>
-            {row === best && <p className="eyebrow">recommended</p>}
-            <dl className="mt-3 space-y-1 text-sm">
-              {COLUMNS.map((column) => (
-                <div key={column.label} className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">{column.label}</dt>
-                  <dd className={`whitespace-nowrap text-right ${tone(column, row)}`}>{column.show(row)}</dd>
-                </div>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.setup} className="border-b border-line">
+                  <th
+                    scope="row"
+                    className={`sticky left-0 bg-bg px-3 py-3 text-left font-semibold ${row === best ? "border-l-3 border-vivid" : ""}`}
+                  >
+                    {row.setup}
+                    {row === best && <span className="eyebrow block">recommended</span>}
+                  </th>
+                  {COLUMNS.map((column) => (
+                    <td key={column.label} className={`whitespace-nowrap px-3 py-3 ${tone(column, row)}`}>
+                      {column.show(row)}
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </dl>
-          </li>
-        ))}
-      </ul>
+            </tbody>
+          </table>
+        </div>
 
-      <p className="mt-6 max-w-[68ch] text-sm text-ink-muted">
-        Cost is $0.00 because every model ran on a free tier; tokens per conversation are the real cost driver. With{" "}
-        {tasks} tasks the intervals are wide, so read small gaps as ties.
-      </p>
-    </section>
+        <ul className="space-y-4 min-[480px]:hidden">
+          {rows.map((row) => (
+            <li
+              key={row.setup}
+              className={`border border-line bg-surface p-4 ${row === best ? "border-l-3 border-l-vivid" : ""}`}
+            >
+              <h2 className="font-semibold">{row.setup}</h2>
+              {row === best && <p className="eyebrow">recommended</p>}
+              <dl className="mt-3 space-y-1 text-sm">
+                {COLUMNS.map((column) => (
+                  <div key={column.label} className="flex justify-between gap-4">
+                    <dt className="text-ink-muted">{column.label}</dt>
+                    <dd className={`whitespace-nowrap text-right ${tone(column, row)}`}>{column.show(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
+
+        <p className="mt-6 max-w-[68ch] text-sm text-ink-muted">
+          Cost is $0.00 because every model ran on a free tier; tokens per conversation are the real cost driver. With{" "}
+          {tasks} tasks the intervals are wide, so read small gaps as ties.
+        </p>
+      </Frame>
+    </div>
   );
 }

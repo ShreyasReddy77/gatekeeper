@@ -60,7 +60,8 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Chosen:** name Gatekeeper. Metrics: pass^1, pass^4 (headline; pass^3 since G14), human load, mistakes stopped, mistakes let
   through, escalation rate, tool accuracy, cost and time per conversation. 5 pages: Home (4-setup chart), Live
   chat + approvals inbox, Trace replay, Results, Deployment report. Calm and premium; amber means "a human is needed".
-- **Interview:** "Amber on the page always means one thing: a human is needed."
+- **Interview:** "Amber on the page always means one thing: a human is needed." (Superseded by G23: one coral
+  accent that also marks human moments.)
 
 ## G11 - Setup choices (14 Dec 2026)
 - tau2 is pinned to one git commit (d922290, 7 Dec 2026) so tasks and scorer never shift mid-project.
@@ -236,3 +237,17 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   (the eval's ideal reviewer answers at once, so any number would be invented); page tests (spec: none).
 - **Interview:** "The site reads the results at build time, so it keeps working when the free database pauses, and
   the rule that picks the recommended setup was written and tested before the final numbers existed."
+
+## G23 - Site look: variant A, warm dark (16 Dec 2026, ticket #9)
+- **Problem:** he looked at the finished pages and did not like the UI or colours ("generic AI template, too plain,
+  hard-to-read numbers"); the fonts stayed (Instrument Serif, Inter, JetBrains Mono).
+- **Options (each built as a real Home page at /preview/a|b|c on a scratch branch, then deleted):** A warm
+  near-black with hairline frames and coral + violet corner squares (after primora.xyz); B light with one salmon band
+  and crop marks (after typesafe.ai, toned down); C warm light with a page grid and coral + violet.
+- **Chosen:** A, on every page. One fixed theme, no light/dark switch; the report still prints light (print tokens
+  in `globals.css`). Tokens renamed `amber-*` to `human-*`; coral is the site accent and also marks human moments.
+  Shared `components/Frame.tsx` draws the frames and squares; corners are square everywhere but chart dots.
+- **Given up:** "amber means one thing" (the brief's first rule, G22's review fix): coral now also appears on
+  buttons and headings, so the label and the H key carry the meaning. No light theme for readers who prefer one.
+- **Interview:** "I built three real versions of the home page with the real numbers and picked by looking at
+  them, not by describing them; the chosen one is a fixed warm-dark theme that still prints light."

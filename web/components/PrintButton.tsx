@@ -6,7 +6,7 @@ export default function PrintButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="rounded-full bg-ink px-5 py-3 font-medium text-bg"
+      className="bg-vivid px-5 py-3 font-semibold text-bg"
     >
       Download PDF
     </button>

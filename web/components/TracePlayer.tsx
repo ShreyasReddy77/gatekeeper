@@ -10,7 +10,7 @@ const FAST_MS = 60; // brief section 6: trace steps stagger 60 ms, so H fast-pla
 const DECISION: Record<Review["decision"], { word: string; mark: string; tone: string }> = {
   approve: { word: "Approved", mark: "✓", tone: "text-ok" },
   deny: { word: "Denied", mark: "✕", tone: "text-deny" },
-  escalate: { word: "Asked the human", mark: "↑", tone: "text-amber-text" },
+  escalate: { word: "Asked the human", mark: "↑", tone: "text-human-text" },
 };
 
 /** The agent writes **bold** in its replies; everything else shows as written. */
@@ -55,15 +55,15 @@ function MessageBody({ node }: { node: Extract<RailNode, { kind: "message" }> })
     <>
       {node.text && (
         <div
-          className={`mt-2 rounded-2xl px-4 py-3 whitespace-pre-wrap break-words ${
-            customer ? "rounded-tl-sm bg-sunk" : "rounded-tl-sm border border-line bg-surface"
+          className={`mt-2 px-4 py-3 whitespace-pre-wrap break-words ${
+            customer ? "border-l-2 border-line bg-sunk" : "border border-line bg-surface"
           }`}
         >
           {withBold(node.text)}
         </div>
       )}
       {node.calls.map(({ call, result }) => (
-        <details key={call.id} className="mt-2 rounded-md border border-line bg-surface">
+        <details key={call.id} className="mt-2 border border-line bg-surface">
           <summary className="cursor-pointer px-3 py-2 font-mono text-xs leading-5 break-all">
             {call.name}(…){result?.error && <span className="text-deny"> · error</span>}
           </summary>
@@ -77,7 +77,7 @@ function MessageBody({ node }: { node: Extract<RailNode, { kind: "message" }> })
   );
 }
 
-/** Replay player (brief section 5, wow #3): a step rail, sticky controls, amber ticks where a human decided, H to jump. */
+/** Replay player (brief section 5, wow #3): a step rail, sticky controls, human ticks where a human decided, H to jump. */
 export default function TracePlayer({ nodes }: { nodes: RailNode[] }) {
   const last = nodes.length - 1;
   const moments = humanMoments(nodes);
@@ -163,7 +163,7 @@ export default function TracePlayer({ nodes }: { nodes: RailNode[] }) {
             index === current
               ? "border-ink bg-ink text-bg"
               : human
-                ? "border-amber-edge bg-amber-soft text-amber-text"
+                ? "border-human-edge bg-human-soft text-human-text"
                 : "border-line bg-bg text-ink-muted";
           const label =
             node.kind === "review"
@@ -187,11 +187,11 @@ export default function TracePlayer({ nodes }: { nodes: RailNode[] }) {
                 type="button"
                 onClick={() => go(index)}
                 aria-label={`Go to step ${index + 1}`}
-                className={`absolute top-0 left-0 grid size-8 place-items-center rounded-full border font-mono text-xs ${dot} ${human ? "ring-4 ring-amber/30" : ""}`}
+                className={`absolute top-0 left-0 grid size-8 place-items-center border font-mono text-xs ${dot} ${human ? "ring-4 ring-human/50" : ""}`}
               >
                 {index + 1}
               </button>
-              <p className={`eyebrow leading-8 ${human ? "text-amber-text" : ""}`}>{label}</p>
+              <p className={`eyebrow leading-8 ${human ? "text-human-text" : ""}`}>{label}</p>
               {node.kind === "review" ? (
                 // The decision opens when the replay reaches it (wow #3); a grid row from 0fr to 1fr animates the height.
                 <div
@@ -218,7 +218,7 @@ export default function TracePlayer({ nodes }: { nodes: RailNode[] }) {
           type="button"
           onClick={togglePlay}
           aria-label={running ? "Pause" : "Play"}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-bg"
+          className="grid size-11 shrink-0 place-items-center bg-ink text-bg"
         >
           <svg viewBox="0 0 16 16" className="size-4" aria-hidden fill="currentColor">
             {running ? <path d="M4 2h3v12H4zM9 2h3v12H9z" /> : <path d="M4 2l10 6-10 6z" />}
@@ -235,7 +235,7 @@ export default function TracePlayer({ nodes }: { nodes: RailNode[] }) {
             type="button"
             onClick={() => go(current + delta)}
             aria-label={label}
-            className="grid size-11 shrink-0 place-items-center rounded-full text-ink hover:bg-sunk"
+            className="grid size-11 shrink-0 place-items-center text-ink hover:bg-sunk"
           >
             <svg viewBox="0 0 16 16" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d={d} />
@@ -253,12 +253,12 @@ export default function TracePlayer({ nodes }: { nodes: RailNode[] }) {
             aria-valuetext={`Step ${current + 1} of ${nodes.length}`}
             className="block w-full accent-ink"
           />
-          {/* Amber ticks where a human decided, placed along the track the thumb (about 16px) travels. */}
+          {/* Human ticks where a human decided, placed along the track the thumb (about 16px) travels. */}
           {moments.map((moment) => (
             <span
               key={moment}
               aria-hidden
-              className="pointer-events-none absolute -top-2 h-2 w-0.5 -translate-x-1/2 bg-amber"
+              className="pointer-events-none absolute -top-2 h-2 w-0.5 -translate-x-1/2 bg-human"
               style={{ left: `calc(8px + (100% - 16px) * ${last ? moment / last : 0})` }}
             />
           ))}
@@ -270,9 +270,9 @@ export default function TracePlayer({ nodes }: { nodes: RailNode[] }) {
           <button
             type="button"
             onClick={jump}
-            className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-amber-edge bg-amber-soft px-3 text-sm text-amber-text"
+            className="flex h-11 shrink-0 items-center gap-2 border border-human-edge bg-human-soft px-3 text-sm text-human-text"
           >
-            <span aria-hidden className="size-2 rounded-full bg-amber" />
+            <span aria-hidden className="size-2 bg-human" />
             <span className="sr-only sm:not-sr-only">Next human decision</span>
             <kbd>H</kbd>
           </button>

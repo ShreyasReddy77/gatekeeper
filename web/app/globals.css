@@ -1,39 +1,44 @@
 @import "tailwindcss";
 
-/* docs/DESIGN-BRIEF.md section 3. Amber means one thing: a human is needed. */
+/* docs/DESIGN-BRIEF.md section 3 (G23): one fixed warm-dark theme (Primora-like), coral + violet; light only in print. */
 :root {
-  --bg: #faf8f3;
-  --surface: #ffffff;
-  --sunk: #f2eee5;
-  --line: #e4ded2;
-  --ink: #14161f;
-  --ink-muted: #5b5e6b;
-  --amber: #f2a93b;
-  --amber-edge: #b8740f;
-  --amber-text: #8a5300;
-  --amber-soft: #fcefd5;
-  --vivid: #3b4ef0;
-  --ok: #1e7348;
-  --deny: #b42830;
-  --chart-neutral: #8e9099;
+  --bg: #100e11;
+  --surface: #1a171b;
+  --sunk: #1f1b20;
+  --line: #322c33;
+  --ink: #f3eee8;
+  --ink-muted: #a89fa3;
+  --human: #f96d57;
+  --human-edge: #f96d57;
+  --human-text: #fb8a78;
+  --human-soft: #2c1b19;
+  --vivid: #f96d57;
+  --violet: #a565f2;
+  --ok: #6fcf97;
+  --deny: #f2708a;
+  --chart-neutral: #776e74;
+  color-scheme: dark;
 }
 
-@media screen and (prefers-color-scheme: dark) {
+/* Print is ink on paper whatever the screen shows. */
+@media print {
   :root {
-    --bg: #0e1016;
-    --surface: #161922;
-    --sunk: #1d212c;
-    --line: #2a2f3b;
-    --ink: #eeeae1;
-    --ink-muted: #a2a5b2;
-    --amber: #f5b041;
-    --amber-edge: #f5b041;
-    --amber-text: #f4b451;
-    --amber-soft: #33260f;
-    --vivid: #8fa0ff;
-    --ok: #52c98f;
-    --deny: #f27c82;
-    --chart-neutral: #7d8090;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --sunk: #f2eee8;
+    --line: #d9d0c5;
+    --ink: #1a1517;
+    --ink-muted: #5f5658;
+    --human: #c2412c;
+    --human-edge: #c2412c;
+    --human-text: #a3361f;
+    --human-soft: #fbe9e5;
+    --vivid: #c2412c;
+    --violet: #7424c9;
+    --ok: #1e7348;
+    --deny: #b42830;
+    --chart-neutral: #93898a;
+    color-scheme: light;
   }
 }
 
@@ -44,11 +49,12 @@
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
-  --color-amber: var(--amber);
-  --color-amber-edge: var(--amber-edge);
-  --color-amber-text: var(--amber-text);
-  --color-amber-soft: var(--amber-soft);
+  --color-human: var(--human);
+  --color-human-edge: var(--human-edge);
+  --color-human-text: var(--human-text);
+  --color-human-soft: var(--human-soft);
   --color-vivid: var(--vivid);
+  --color-violet: var(--violet);
   --color-ok: var(--ok);
   --color-deny: var(--deny);
   --color-chart-neutral: var(--chart-neutral);
@@ -88,12 +94,25 @@ kbd {
   line-height: 18px;
   padding: 0 6px;
   border: 1px solid currentColor;
-  border-radius: 4px;
 }
 @media (hover: none) {
   kbd {
     display: none;
   }
+}
+
+/* Headings: the italic word is the coral accent (variant A). */
+h1 em,
+h2 em {
+  color: var(--vivid);
+}
+
+/* Small coloured squares where the hairline frames cross (components/Frame.tsx). */
+.cross {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%);
 }
 
 /* A halo in the page colour so chart text stays readable where the dashed line crosses it. */
@@ -104,7 +123,7 @@ kbd {
   stroke-linejoin: round;
 }
 
-/* In the components layer so a colour utility (text-amber-text) can override its grey. */
+/* In the components layer so a colour utility (text-human-text) can override its grey. */
 @layer components {
   .eyebrow {
     font-family: var(--font-jetbrains-mono), monospace;
@@ -150,7 +169,7 @@ kbd {
   }
 }
 
-/* The report prints to one page, A4 or Letter (brief section 5); dark tokens are screen only, so print is always ink on paper. */
+/* The report prints to one page, A4 or Letter (brief section 5), in the print tokens above. */
 @page {
   margin: 14mm;
 }
