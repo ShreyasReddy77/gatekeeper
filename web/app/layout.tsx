@@ -41,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="font-serif text-2xl leading-8">
               Gatekeeper
             </Link>
-            <ul className="flex gap-5 text-sm">
+            <ul className="flex gap-5 text-sm print:hidden">
               {NAV.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="text-ink-muted hover:text-ink">
@@ -54,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 sm:px-6">{children}</main>
         <footer className="border-t border-line">
-          <p className="mx-auto max-w-[1200px] px-4 py-6 text-sm text-ink-muted sm:px-6">
+          <p className="mx-auto max-w-[1200px] px-4 py-6 text-sm text-ink-muted sm:px-6 print:py-2">
             Fictional airline, real public benchmark (tau2-bench airline).
           </p>
         </footer>

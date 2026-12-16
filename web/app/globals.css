@@ -18,7 +18,7 @@
   --chart-neutral: #8e9099;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --bg: #0e1016;
     --surface: #161922;
@@ -147,5 +147,19 @@ kbd {
   .reveal-note,
   .reveal-line {
     animation: none;
+  }
+}
+
+/* The report prints to one page, A4 or Letter (brief section 5); dark tokens are screen only, so print is always ink on paper. */
+@page {
+  margin: 14mm;
+}
+@media print {
+  html {
+    font-size: 12px;
+  }
+  body {
+    font-size: 12px;
+    line-height: 17px;
   }
 }
