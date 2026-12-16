@@ -26,7 +26,7 @@ def conversation(task_id: str, trial: int, reviews: list[dict[str, Any]]) -> dic
                 "tool_calls": [{"id": "b1", "name": "update_reservation_baggages", "arguments": {"total": 2}}],
                 "raw_data": {"reviews": reviews, "blocked": []},
             },
-            {"role": "tool", "content": "x" * (RESULT_CUT + 500), "error": False},
+            {"role": "tool", "id": "b1", "content": "x" * (RESULT_CUT + 500), "error": False},
         ],
     }
 
@@ -55,6 +55,7 @@ def test_a_human_review_lands_on_its_step_and_counts_as_a_human_moment(tmp_path:
     assert trace["human_moments"] == 1
     assert trace["practice"] is True
     assert len(trace["steps"][2]["text"]) == RESULT_CUT
+    assert trace["steps"][2]["id"] == "b1"
 
 
 def test_featured_takes_the_first_conversation_of_each_kind(tmp_path: Path) -> None:

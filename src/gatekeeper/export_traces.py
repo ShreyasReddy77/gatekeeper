@@ -51,6 +51,7 @@ def slim(conversation: dict[str, Any]) -> list[dict[str, Any]]:
         if isinstance(raw, dict) and raw.get("blocked"):
             step["blocked"] = raw["blocked"]
         if message["role"] == "tool":
+            step["id"] = message["id"]  # The call it answers: the replay folds the result under that call.
             step["error"] = message["error"]
         steps.append(step)
     return steps

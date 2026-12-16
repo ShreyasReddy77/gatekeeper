@@ -1,7 +1,10 @@
-// The site's one way to the result rows. They are read once, at build time: from Supabase's setup_results (the rows
+// The site's one way to its data, read once, at build time. Result rows: from Supabase's setup_results (the rows
 // gatekeeper.final writes), or, with GATEKEEPER_PRACTICE=1, from the practice rows gatekeeper.export_traces writes.
+// Traces: the files gatekeeper.export_traces writes to web/data/traces.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+
+import type { Trace, TraceIndex } from "./replay.ts";
 
 export const SETUPS = ["no human", "review only money actions", "review every write action", "AI reviewer"] as const;
 export type ReviewSetup = (typeof SETUPS)[number];
@@ -64,4 +67,19 @@ export async function getResults(): Promise<SetupResult[]> {
   });
   if (!response.ok) throw new Error(`Supabase setup_results: HTTP ${response.status}`);
   return parseRows(await response.json());
+}
+
+const TRACES = path.join(process.cwd(), "data", "traces");
+
+/** The trace index. Practice traces only build with GATEKEEPER_PRACTICE=1, and final ones only without it. */
+export async function getTraceIndex(): Promise<TraceIndex> {
+  const index: TraceIndex = JSON.parse(await readFile(path.join(TRACES, "index.json"), "utf8"));
+  if (index.practice !== PRACTICE) {
+    throw new Error(`web/data/traces holds ${index.practice ? "practice" : "final"} traces; rerun export_traces.`);
+  }
+  return index;
+}
+
+export async function getTrace(id: string): Promise<Trace> {
+  return JSON.parse(await readFile(path.join(TRACES, `${id}.json`), "utf8"));
 }

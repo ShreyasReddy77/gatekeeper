@@ -81,6 +81,21 @@ body {
   }
 }
 
+/* Key chips; hidden on touch screens, which have no keyboard (brief section 9). */
+kbd {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+@media (hover: none) {
+  kbd {
+    display: none;
+  }
+}
+
 /* A halo in the page colour so chart text stays readable where the dashed line crosses it. */
 .halo {
   paint-order: stroke;
@@ -89,13 +104,16 @@ body {
   stroke-linejoin: round;
 }
 
-.eyebrow {
-  font-family: var(--font-jetbrains-mono), monospace;
-  font-size: 12px;
-  line-height: 20px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
+/* In the components layer so a colour utility (text-amber-text) can override its grey. */
+@layer components {
+  .eyebrow {
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 12px;
+    line-height: 20px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
 }
 
 /* The chart's one-time reveal (brief, wow #2): neutral dots, then the recommended dot, the Pareto line, the note. */
