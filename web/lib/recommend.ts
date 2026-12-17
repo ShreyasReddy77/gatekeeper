@@ -9,22 +9,21 @@ function row(rows: SetupResult[], setup: ReviewSetup): SetupResult {
 }
 
 /**
- * The recommended setup, by a rule fixed before the final run's results were seen (slice-06 plan): among setups whose
- * pass^k is not below the 95% interval's lower bound of reviewing every write action, the one with the fewest human
- * clicks; a tie goes to the higher pass^k. Reviewing every write always qualifies, so there is always an answer.
+ * The first rule, fixed before the final run's results were seen (slice-06 plan): among setups whose pass^k is not
+ * below the 95% interval's lower bound of reviewing every write action, the one with the fewest human clicks; a tie
+ * goes to the higher pass^k. It picked "no human", which let 14 wrong actions through, so recommend() replaced it
+ * (slice-06b); the site still shows what it picked.
  */
-export function recommend(rows: SetupResult[]): SetupResult {
+export function recommendBeforeResults(rows: SetupResult[]): SetupResult {
   const floor = row(rows, REVIEW_ALL).pass_k_low;
   const qualifying = rows.filter((candidate) => candidate.pass_k >= floor);
   return qualifying.sort((a, b) => a.human_load - b.human_load || b.pass_k - a.pass_k)[0];
 }
 
-export type Hero = { kind: "fewer clicks"; value: number } | { kind: "reliability"; value: number };
-
-/** The Home page's one number: how many fewer human clicks the recommended setup needs than reviewing every write,
- * or, when reviewing every write is the recommendation, its pass^k. */
-export function hero(rows: SetupResult[]): Hero {
-  const best = recommend(rows);
-  if (best.setup === REVIEW_ALL) return { kind: "reliability", value: best.pass_k };
-  return { kind: "fewer clicks", value: 1 - best.human_load / row(rows, REVIEW_ALL).human_load };
+/**
+ * The recommended setup, by the rule changed after the results (slice-06b): the first rule, among setups that let no
+ * mistake through. The ideal reviewer of every write denies every mistake, so that setup always qualifies.
+ */
+export function recommend(rows: SetupResult[]): SetupResult {
+  return recommendBeforeResults(rows.filter((candidate) => candidate.mistakes_let_through === 0));
 }

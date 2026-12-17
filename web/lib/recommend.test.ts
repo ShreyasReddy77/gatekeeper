@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { SETUPS, type ReviewSetup, type SetupResult } from "./data.ts";
-import { hero, recommend } from "./recommend.ts";
+import { recommend, recommendBeforeResults } from "./recommend.ts";
 
-type Measured = { pass_k: number; pass_k_low: number; human_load: number };
+type Measured = { pass_k: number; pass_k_low: number; human_load: number; mistakes_let_through?: number };
 
 function rows(measured: Record<ReviewSetup, Measured>): SetupResult[] {
   return SETUPS.map((setup) => {
@@ -15,7 +15,7 @@ function rows(measured: Record<ReviewSetup, Measured>): SetupResult[] {
 
 const reviewAll = { pass_k: 0.6, pass_k_low: 0.4, human_load: 2 };
 
-test("recommends the fewest human clicks among setups within review-all's interval", () => {
+test("the first rule recommends the fewest human clicks among setups within review-all's interval", () => {
   const results = rows({
     "no human": { pass_k: 0.45, pass_k_low: 0.25, human_load: 0 },
     "review only money actions": { pass_k: 0.55, pass_k_low: 0.35, human_load: 0.5 },
@@ -23,8 +23,7 @@ test("recommends the fewest human clicks among setups within review-all's interv
     "AI reviewer": { pass_k: 0.5, pass_k_low: 0.3, human_load: 0.5 },
   });
 
-  assert.equal(recommend(results).setup, "no human");
-  assert.deepEqual(hero(results), { kind: "fewer clicks", value: 1 });
+  assert.equal(recommendBeforeResults(results).setup, "no human");
 });
 
 test("a setup below review-all's interval is not recommended, however few clicks it needs; ties go to higher pass^k", () => {
@@ -35,18 +34,28 @@ test("a setup below review-all's interval is not recommended, however few clicks
     "AI reviewer": { pass_k: 0.55, pass_k_low: 0.35, human_load: 0.5 },
   });
 
-  assert.equal(recommend(results).setup, "AI reviewer");
-  assert.deepEqual(hero(results), { kind: "fewer clicks", value: 0.75 });
+  assert.equal(recommendBeforeResults(results).setup, "AI reviewer");
 });
 
-test("when only review-all qualifies, the hero number is its reliability", () => {
-  const below = { pass_k: 0.2, pass_k_low: 0.1, human_load: 0 };
+test("a setup that lets a mistake through is not recommended, however few clicks it needs (the final run's case)", () => {
   const results = rows({
-    "no human": below,
-    "review only money actions": below,
-    "review every write action": reviewAll,
-    "AI reviewer": below,
+    "no human": { pass_k: 0.45, pass_k_low: 0.25, human_load: 0, mistakes_let_through: 14 },
+    "review only money actions": { pass_k: 0.45, pass_k_low: 0.25, human_load: 0.08, mistakes_let_through: 14 },
+    "review every write action": { pass_k: 0.55, pass_k_low: 0.35, human_load: 1.1 },
+    "AI reviewer": { pass_k: 0.45, pass_k_low: 0.25, human_load: 0, mistakes_let_through: 14 },
   });
 
-  assert.deepEqual(hero(results), { kind: "reliability", value: 0.6 });
+  assert.equal(recommendBeforeResults(results).setup, "no human");
+  assert.equal(recommend(results).setup, "review every write action");
+});
+
+test("a setup that lets no mistake through and needs fewer clicks than review-all is recommended", () => {
+  const results = rows({
+    "no human": { pass_k: 0.45, pass_k_low: 0.25, human_load: 0, mistakes_let_through: 3 },
+    "review only money actions": { pass_k: 0.55, pass_k_low: 0.35, human_load: 0.5 },
+    "review every write action": reviewAll,
+    "AI reviewer": { pass_k: 0.5, pass_k_low: 0.3, human_load: 0.2, mistakes_let_through: 1 },
+  });
+
+  assert.equal(recommend(results).setup, "review only money actions");
 });

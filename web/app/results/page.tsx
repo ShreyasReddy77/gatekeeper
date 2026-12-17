@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Frame from "@/components/Frame";
 import { getResults, type SetupResult } from "@/lib/data";
 import { clicksPer100, pct } from "@/lib/format";
-import { recommend } from "@/lib/recommend";
+import { recommend, recommendBeforeResults } from "@/lib/recommend";
 
 export const metadata: Metadata = { title: "Results · Gatekeeper" };
 
@@ -79,6 +79,7 @@ function isBest(column: Column, rows: SetupResult[], row: SetupResult): boolean 
 export default async function Results() {
   const rows = await getResults();
   const best = recommend(rows);
+  const first = recommendBeforeResults(rows);
   const { tasks, k } = best;
   const tone = (column: Column, row: SetupResult) =>
     isBest(column, rows, row) ? "font-semibold text-ink" : "text-ink-muted";
@@ -93,8 +94,15 @@ export default async function Results() {
         <p className="mt-4 max-w-[68ch]">
           Each setup ran the same {tasks} test tasks {k} times. &ldquo;Right on all tries&rdquo; counts a task only if all{" "}
           {k} tries got it right. The recommended setup ({best.setup}) is marked with a bar: the fewest human clicks
-          among setups whose score is not below the 95% interval&rsquo;s lower bound for reviewing every write action, a rule fixed before the
-          results were in.
+          among setups that let no mistake through and whose score is not below the 95% interval&rsquo;s lower bound
+          for reviewing every write action.
+          {first !== best && (
+            <>
+              {" "}
+              The rule fixed before the results had no mistakes condition and picked {first.setup}, which let{" "}
+              {first.mistakes_let_through} wrong actions through; the condition was added after the results.
+            </>
+          )}
         </p>
       </Frame>
 
