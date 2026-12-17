@@ -45,10 +45,11 @@
    Letter is tight: 12 px spare, anything added to the report spills to 2 pages). PR merged to main.
    NEXT: he looks at the site (http://127.0.0.1:8765 serves web/out; scratchpad serve_out.py copy in cf043c43...).
    Then #11 adds a /brag-slim launch video in the README (enable brag@brag in .claude/settings.json; he restarts).
-0. #10 plan saved (learn/plans/slice-07.md), shown 17 Dec, WAITING for his ok. Open question: keep repo private
-   until #11 then make public (recommended), or public now.
-1. #10: write the Vercel steps into SETUP.md (he does the clicks/keys/push), wait for his live URL, then check every
-   page on it, incl. 360 px (agent-browser in a sub-agent).
+0. #10 started 17 Dec via /implement (taken as his ok on the plan; repo stays PRIVATE until #11, the plan's choice).
+   SETUP.md section 5 = click-by-click Vercel steps, section 4 Render marked not needed (branch slice-07-deploy).
+1. NEXT: he follows SETUP.md section 5 and pastes the live URL. Then Claude checks every page on it, incl. 360 px
+   (agent-browser in a sub-agent), confirms no key in shipped files, ticks + closes #10, updates DECISIONS
+   (next free G number), ARCHITECTURE, GLOSSARY (CDN, static export, preview deployment).
 2. #11 ship gate: README (one sentence + one real number + screenshot), video shot list, Design decisions + What
    didn't work, INTERVIEW.md (questions only), learn/STUDY-GUIDE.md. Friday post idea: "Review only money actions
    stopped none of the agent's 14 mistakes, because none of them involved money."

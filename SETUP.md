@@ -53,20 +53,49 @@ Insider's AI Studio project is on a paid tier. Do not use its key here (D47).
 
 Free projects pause after 7 days without activity; a daily GitHub Action will prevent it later (D53).
 
-## 4. Render (hosts the FastAPI + LangGraph backend)
+## 4. Render: not needed
 
-1. Go to https://render.com, click **Get Started**, choose **GitHub**.
-2. Pick the **Hobby** (free) plan if asked. Do not add a card. Nothing else to do now.
+The live backend was dropped (G16), so nothing is hosted on Render. Skip this step.
 
-## 5. Vercel (hosts the Next.js front end)
+## 5. Vercel: put the site online (ticket #10)
 
-1. Go to https://vercel.com/signup, choose **Hobby**, then **Continue with GitHub**.
-2. Nothing else to do now.
+Vercel builds the site from GitHub and serves the finished pages. The build reads the results from Supabase once,
+so the two Supabase values below exist only during the build and never reach a visitor's browser.
+
+Before you start, open `.env` (see the top of this file) and keep it open: you copy two values from it.
+
+1. Go to https://vercel.com/signup, choose **Hobby**, then **Continue with GitHub**. (Skip if you already have it.)
+2. Go to https://vercel.com/new. Under **Import Git Repository**, find `gatekeeper` and click **Import**.
+   If it is not listed (the repo is private): click **Adjust GitHub App Permissions** (or **Configure GitHub
+   App**), choose **Only select repositories**, add `gatekeeper`, **Save**, and come back.
+3. On **Configure Project**:
+   - **Project Name**: `gatekeeper`.
+   - **Root Directory**: click **Edit**, pick the `web` folder, click **Continue**. This matters: the site lives
+     in `web/`, not at the top of the repo.
+   - **Framework Preset**: it should now say **Next.js**. Leave **Build and Output Settings** as they are.
+4. Open **Environment Variables** and add exactly two:
+   - `SUPABASE_URL`: the `SUPABASE_URL` value from `.env`, but **delete the `/rest/v1/` at the end**. It must look
+     like `https://abcdefgh.supabase.co`, nothing after `.co`. (The site adds `/rest/v1` itself; with it twice
+     the build fails.)
+   - `SUPABASE_ANON_KEY`: the `SUPABASE_ANON_KEY` value from `.env`. This is the public key: it can only read the
+     results table.
+   - Never add `SUPABASE_SERVICE_ROLE_KEY` (it bypasses every security rule) or `GATEKEEPER_PRACTICE` (it builds
+     the site with practice data).
+5. Click **Deploy** and wait about 2 minutes, until you see **Congratulations**.
+   If the build fails with `Supabase setup_results: HTTP ...`, the free Supabase project is probably paused
+   (it pauses after 7 days idle): open https://supabase.com/dashboard, open `gatekeeper`, click
+   **Restore project**, wait for it, then in Vercel open **Deployments**, the failed one, **...** > **Redeploy**.
+   Any other error: copy the last 20 lines of the build log to Claude.
+6. Click **Continue to Dashboard**. Under **Domains** copy the short address, like `https://gatekeeper-xyz.vercel.app`,
+   and paste it to Claude. Share only this one: the long per-deployment addresses ask visitors to log in to Vercel.
+
+From now on every push to `main` rebuilds the site by itself. New results in Supabase show up only after a rebuild:
+**Deployments** > newest > **...** > **Redeploy**.
 
 ## 6. GitHub repo
 
 1. Go to https://github.com/new.
-2. Repository name: `gatekeeper`. Public. Leave **Add a README**, **.gitignore** and **licence** all
+2. Repository name: `gatekeeper`. Private for now (it goes public at the ship gate, ticket #11). Leave **Add a README**, **.gitignore** and **licence** all
    unticked, so the repo is empty.
 3. Click **Create repository**. Do not push yet; Claude will tell you when (you run the push).
 
