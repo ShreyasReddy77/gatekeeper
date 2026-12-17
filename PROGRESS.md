@@ -1,6 +1,6 @@
 # Progress
 
-## Chunk: #11 Ship gate docs (#10 deploy done 17 Dec)
+## Chunk: #11 Ship gate docs, branch slice-08-ship-gate (pushed)
 
 ## State (17 Dec 2026)
 - Final run (#6) FINISHED 17 Dec 06:01, #6 closed (commit 2c36d00). 20 test tasks x k=3 per setup, 4 rows in
@@ -35,7 +35,11 @@
 000. #11 (17 Dec): plan saved in learn/plans/slice-08.md, his ok 17 Dec; video = YES, after the docs, as its
    own step (brag@brag installed, not enabled; follow its SKILL.md at
    ~/.claude/plugins/cache/brag/brag/0.6.0/skills/brag-slim/ directly, no restart). Six docs WRITTEN + G27 + glossary
-   (docs/screenshot.png + chart.png from live site). NOW: code review, then merge + close #11, then the video.
+   (docs/screenshot.png + chart.png from live site). Committed 98ad99a. Context hit WRAP UP
+   before the review. NEXT (after resume): run `mattpocock-skills:code-review` on branch slice-08-ship-gate since
+   77355ce (spec = issue #11), fix findings, open PR + merge, tick #11's 4 criteria + close it, then tell him: make
+   the repo public (Settings > Danger zone), record the video (docs/VIDEO-SHOT-LIST.md), Friday post. Then the
+   /brag-slim launch video as its own chunk (his yes, 17 Dec).
 00. slice-06c (his ok 17 Dec: footer = name "Shreyas Reddy" linked to github.com/ShreyasReddy77 only; voice "I")
    MERGED: Home question headline + why + labelled "0 of 14" + "What I'd deploy", footer, Results h1, Replay line,
    metadata, DESIGN-BRIEF hero, G25. Browser check PASS (1280: label + number above the fold; 390/360 no h-scroll;
@@ -57,7 +61,7 @@
 3. Optional, he decides: impeccable direction contract / finish review / DESIGN.md (skipped so far; hiring first).
 
 ## Read on resume
-- PROGRESS.md, NOTES.md section "Ticket #6: final run, result", learn/DECISIONS.md G22-G23
+- PROGRESS.md, learn/plans/slice-08.md, learn/DECISIONS.md G27 (the review reads the docs itself)
 
 ## Done tickets (details in NOTES, DECISIONS, git log)
 - #2 pilot gate (14 Dec, PR #12): agent = kimi-k3.1-pro on NIM (G14).
