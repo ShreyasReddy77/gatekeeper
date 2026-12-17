@@ -32,6 +32,10 @@
 - New results need a Vercel redeploy (build-time read).
 
 ## Next step
+00. slice-06c (17 Dec, his ask: "a new visitor doesn't understand what, why, intent, value; we are selling
+   ourselves"): plan saved learn/plans/slice-06c.md (option B: question headline -> why -> "0 of 14" -> what I'd
+   deploy; footer "Built by"), WAITING for his ok + answers: (1) footer links GitHub/LinkedIn/email? recommended
+   GitHub + LinkedIn, he gives URLs; (2) name shown "Shreyas Reddy"? Voice "I", not "we".
 0a. slice-06b (his ok, 17 Dec) MERGED: rule v2 in web/lib/recommend.ts
    (`recommend` = first rule among 0-let-through setups, `recommendBeforeResults` = old rule), hero "0 of 14",
    Results/Report say what the old rule picked, chart subtitle line. Tests 6/6, tsc, lint, build OK; browser
