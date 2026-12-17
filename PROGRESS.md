@@ -32,9 +32,10 @@
 - New results need a Vercel redeploy (build-time read).
 
 ## Next step
-000. #11 (17 Dec): plan saved in learn/plans/slice-08.md, WAITING FOR HIS `ok`. Open question: /brag-slim
-   launch video after this slice (recommended; brag@brag is installed but not enabled; Claude can follow its
-   SKILL.md at ~/.claude/plugins/cache/brag/brag/0.6.0/skills/brag-slim/ without a restart) or skip.
+000. #11 (17 Dec): plan saved in learn/plans/slice-08.md, his ok 17 Dec; video = YES, after the docs, as its
+   own step (brag@brag installed, not enabled; follow its SKILL.md at
+   ~/.claude/plugins/cache/brag/brag/0.6.0/skills/brag-slim/ directly, no restart). Six docs WRITTEN + G27 + glossary
+   (docs/screenshot.png + chart.png from live site). NOW: code review, then merge + close #11, then the video.
 00. slice-06c (his ok 17 Dec: footer = name "Shreyas Reddy" linked to github.com/ShreyasReddy77 only; voice "I")
    MERGED: Home question headline + why + labelled "0 of 14" + "What I'd deploy", footer, Results h1, Replay line,
    metadata, DESIGN-BRIEF hero, G25. Browser check PASS (1280: label + number above the fold; 390/360 no h-scroll;
