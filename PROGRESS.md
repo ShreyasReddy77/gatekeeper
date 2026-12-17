@@ -36,7 +36,13 @@
    (`recommend` = first rule among 0-let-through setups, `recommendBeforeResults` = old rule), hero "0 of 14",
    Results/Report say what the old rule picked, chart subtitle line. Tests 6/6, tsc, lint, build OK; browser
    checked Home 390/1280, Results 1280, Report prints 1 page (Letter). G24 + NOTES written.
-   NEXT: code review (mattpocock-skills:code-review, `main` vs branch, spec learn/plans/slice-06b.md) -> fix ->
+   Standards review DONE (fix these on resume): (1) drop "14" from recommend.ts docstring (V7); (2) UI says
+   "wrong actions" - glossary terms are "mistakes stopped / let through" (L1), use them; (3) footnote + "none involved
+   money" text duplicated in results/report: one shared helper; (4) export MONEY_ONLY + row() from recommend.ts
+   instead of rows.find(...)!; (5) rename `first` -> beforeResultsPick, `money` -> moneyOnly; (6) report footnote as a
+   JSX fragment like results; (7) page.tsx comment "most people would pick first" -> author's reasoning; (8) recommend()
+   should throw a clear error if review-all ever lets a mistake through. Spec review: lost in the clear, re-run it only.
+   NEXT: fix the above, then Spec review (mattpocock-skills:code-review, `main` vs branch, spec learn/plans/slice-06b.md) -> fix ->
    PR + merge -> show him the site (local: build web/ with bare SUPABASE_URL, serve web/out with scratchpad
    serve_out.py on 8765, open in his browser). Then #10.
    Then #11 adds a /brag-slim launch video in the README (enable brag@brag in .claude/settings.json; he restarts).
