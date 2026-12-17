@@ -32,6 +32,8 @@
 - New results need a Vercel redeploy (build-time read).
 
 ## Next step
+0. #10 plan saved (learn/plans/slice-07.md), shown 17 Dec, WAITING for his ok. Open question: keep repo private
+   until #11 then make public (recommended), or public now.
 1. #10: write the Vercel steps into SETUP.md (he does the clicks/keys/push), wait for his live URL, then check every
    page on it, incl. 360 px (agent-browser in a sub-agent).
 2. #11 ship gate: README (one sentence + one real number + screenshot), video shot list, Design decisions + What
