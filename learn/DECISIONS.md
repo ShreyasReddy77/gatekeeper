@@ -60,7 +60,8 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Chosen:** name Gatekeeper. Metrics: pass^1, pass^4 (headline; pass^3 since G14), human load, mistakes stopped, mistakes let
   through, escalation rate, tool accuracy, cost and time per conversation. 5 pages: Home (4-setup chart), Live
   chat + approvals inbox, Trace replay, Results, Deployment report. Calm and premium; amber means "a human is needed".
-- **Interview:** "Amber on the page always means one thing: a human is needed."
+- **Interview:** "Amber on the page always means one thing: a human is needed." (Superseded by G23: one coral
+  accent that also marks human moments.)
 
 ## G11 - Setup choices (14 Dec 2026)
 - tau2 is pinned to one git commit (d922290, 7 Dec 2026) so tasks and scorer never shift mid-project.
@@ -215,3 +216,44 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Given up:** a Wilson interval (one formula, wrong here); per-trial rows in Supabase (nothing in #9 needs them).
 - **Interview:** "My confidence interval resamples tasks, not conversations, because three tries at the same task
   are not three independent samples."
+
+## G22 - Result pages (16 Dec 2026, ticket #9)
+- **Chosen (plan slice-06, agreed with /implement):** a static Next.js 16 + Tailwind 4 site in `web/`
+  (`output: "export"`) that reads Supabase `setup_results` once, at build time, so a paused free Supabase project
+  cannot empty the site. Traces: all conversations, slimmed by `gatekeeper.export_traces` (tool results cut to
+  2,000 characters, reviews joined by call id) into committed JSON; featured traces picked by a rule (first of each
+  kind), not by hand. The recommended setup comes from a rule fixed before the results: among setups whose pass^3 is
+  not below review-all's 95% lower bound, the fewest human clicks (`web/lib/recommend.ts`, node tests). Chart:
+  hand-written SVG with a CSS reveal. Practice data builds only with `GATEKEEPER_PRACTICE=1`, under a banner.
+- **Changed while building:** no `motion` (Framer Motion) dependency: the trace player's moves are a few CSS
+  transitions, so a library added weight and nothing else. The report prints in light colours even on a dark screen
+  (the dark tokens are `screen` only) and fits one page at A4 and at Letter, checked by printing to PDF.
+- **Found in review:** amber marks only human decisions, so policy blocks and AI-reviewer nodes stay neutral and
+  <kbd>H</kbd> skips them (the plan said ticks for policy blocks too; the brief's amber rule wins), and the featured
+  cards are neutral. The final export now refuses a setup without its conversations file, and the practice export
+  refuses test tasks. `GATEKEEPER_PRACTICE=1` on Vercel would still ship practice data, under its banner: #10 must
+  set only the two Supabase variables.
+- **With the final numbers (17 Dec):** the rule picked no human (pass^3 0.45, not below review-all's lower bound
+  0.35, 0 clicks), so Home says "100% fewer human clicks". No human and the AI reviewer tie on clicks and pass^3; the
+  rule names no tie-break past pass^3, so the fixed setup order decides (rows come back in `SETUPS` order, no human
+  first). It happens to pick the better of the two (pass^1 0.667 vs 0.650, 0 vs 3 correct actions denied), but that
+  is luck of the order, said here rather than patched after seeing the result. `SUPABASE_URL` must be the bare
+  project URL (`lib/data.ts` adds `/rest/v1`; the repo `.env` holds it with the suffix).
+- **Given up:** new results show only after a rebuild (one Vercel redeploy); the human's "time it took" on a review
+  (the eval's ideal reviewer answers at once, so any number would be invented); page tests (spec: none).
+- **Interview:** "The site reads the results at build time, so it keeps working when the free database pauses, and
+  the rule that picks the recommended setup was written and tested before the final numbers existed."
+
+## G23 - Site look: variant A, warm dark (16 Dec 2026, ticket #9)
+- **Problem:** he looked at the finished pages and did not like the UI or colours ("generic AI template, too plain,
+  hard-to-read numbers"); the fonts stayed (Instrument Serif, Inter, JetBrains Mono).
+- **Options (each built as a real Home page at /preview/a|b|c on a scratch branch, then deleted):** A warm
+  near-black with hairline frames and coral + violet corner squares (after primora.xyz); B light with one salmon band
+  and crop marks (after typesafe.ai, toned down); C warm light with a page grid and coral + violet.
+- **Chosen:** A, on every page. One fixed theme, no light/dark switch; the report still prints light (print tokens
+  in `globals.css`). Tokens renamed `amber-*` to `human-*`; coral is the site accent and also marks human moments.
+  Shared `components/Frame.tsx` draws the frames and squares; corners are square everywhere but chart dots.
+- **Given up:** "amber means one thing" (the brief's first rule, G22's review fix): coral now also appears on
+  buttons and headings, so the label and the H key carry the meaning. No light theme for readers who prefer one.
+- **Interview:** "I built three real versions of the home page with the real numbers and picked by looking at
+  them, not by describing them; the chosen one is a fixed warm-dark theme that still prints light."

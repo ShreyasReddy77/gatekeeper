@@ -1,6 +1,6 @@
 # Architecture
 
-Planned shape (updated 15 Dec 2026; built so far: `llm.py`, `bridge.py`, `pilot.py`, `agent.py`, `eval.py`, `metrics.py`, `tracing.py`, `final.py`, `sql/results.sql` and the tau2 data).
+Planned shape (updated 16 Dec 2026; built so far: `llm.py`, `bridge.py`, `pilot.py`, `agent.py`, `eval.py`, `metrics.py`, `tracing.py`, `final.py`, `export_traces.py`, `sql/results.sql`, the `web/` site and the tau2 data).
 
 ```mermaid
 flowchart LR
@@ -11,14 +11,22 @@ flowchart LR
     end
     GRAPH --> LLM["llm.py gateway<br/>(NVIDIA NIM / Gemini / Groq,<br/>cache, pacing, $0 cap)"]
     GRAPH -->|results| DB[("Supabase Postgres<br/>result tables, RLS")]
-    UI["Next.js + Tailwind<br/>result pages (Vercel)"] -->|read results| DB
+    GRAPH -->|conversation files| EXP["export_traces<br/>slim JSON per conversation"]
+    UI["Next.js + Tailwind<br/>static result pages (Vercel)"] -->|"read results at build time"| DB
+    EXP -->|"web/data/traces (committed)"| UI
     GRAPH -.->|"spans (eval --trace)"| PHX["Arize Phoenix<br/>(local, one session per conversation)"]
     LLM -.->|model-call spans| PHX
 ```
 
 Dropped 15 Dec (G16, D56): the live FastAPI backend, MCP server, Postgres checkpoints and the Live page.
 
-- **Next.js on Vercel:** the result pages (Home, Results, Trace replay, Deployment report), read-only.
+- **Next.js on Vercel (`web/`, ticket #9):** four static pages built once: Home (hero number, 4-setup chart),
+  Results (table with 95% intervals), Trace replay (step rail, <kbd>H</kbd> jumps to the next human moment) and
+  the Deployment report (prints to one page). `lib/data.ts` reads Supabase at build time (or practice rows with
+  `GATEKEEPER_PRACTICE=1`, under a banner) and checks the rows; `lib/recommend.ts` holds the recommendation rule
+  fixed before the results (G22).
+- **export_traces.py (built, ticket #9):** turns the final run's conversation files into one slim JSON file per
+  conversation plus an index with the featured ones; refuses unless all 4 setups are complete.
 - **Supabase:** result tables for the pages; RLS lets the public key read them and nothing else.
 - **tau2 runner:** plays the customer and scores each conversation; it drives the same agent graph, with the
   ideal reviewer standing in for the human, so scores compare with the leaderboard.
