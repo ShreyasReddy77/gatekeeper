@@ -120,6 +120,12 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
         {dots.map((dot, index) => {
           const isWinner = dot === winner;
           const label = narrow ? dot.numbers.join(", ") : dot.rows.map((row) => row.setup).join(", ");
+          // A label that would run into a nearby dot at about the same height goes under its own dot instead.
+          // shortcut: 7.5 px per character estimates 13px Inter; measure with getBBox if labels ever change font.
+          const crowded = dots.some(
+            (other) => other.x > dot.x && other.x - dot.x < 12 + label.length * 7.5 && Math.abs(other.y - dot.y) < 16,
+          );
+          const under = crowded && dot.y + 24 < PAD.top + plotHeight;
           return (
             <g
               key={dot.numbers.join()}
@@ -142,8 +148,8 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
                 strokeWidth={2}
               />
               <text
-                x={leftOf(dot.x) ? dot.x - 12 : dot.x + 12}
-                y={dot.y + 4}
+                x={under ? dot.x - 6 : leftOf(dot.x) ? dot.x - 12 : dot.x + 12}
+                y={under ? dot.y + 24 : dot.y + 4}
                 textAnchor={leftOf(dot.x) ? "end" : "start"}
                 className="halo fill-ink text-[13px]"
               >

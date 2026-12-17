@@ -233,6 +233,12 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   cards are neutral. The final export now refuses a setup without its conversations file, and the practice export
   refuses test tasks. `GATEKEEPER_PRACTICE=1` on Vercel would still ship practice data, under its banner: #10 must
   set only the two Supabase variables.
+- **With the final numbers (17 Dec):** the rule picked no human (pass^3 0.45, not below review-all's lower bound
+  0.35, 0 clicks), so Home says "100% fewer human clicks". No human and the AI reviewer tie on clicks and pass^3; the
+  rule names no tie-break past pass^3, so the fixed setup order decides (rows come back in `SETUPS` order, no human
+  first). It happens to pick the better of the two (pass^1 0.667 vs 0.650, 0 vs 3 correct actions denied), but that
+  is luck of the order, said here rather than patched after seeing the result. `SUPABASE_URL` must be the bare
+  project URL (`lib/data.ts` adds `/rest/v1`; the repo `.env` holds it with the suffix).
 - **Given up:** new results show only after a rebuild (one Vercel redeploy); the human's "time it took" on a review
   (the eval's ideal reviewer answers at once, so any number would be invented); page tests (spec: none).
 - **Interview:** "The site reads the results at build time, so it keeps working when the free database pauses, and
