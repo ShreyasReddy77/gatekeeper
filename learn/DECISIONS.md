@@ -257,3 +257,17 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
   buttons and headings, so the label and the H key carry the meaning. No light theme for readers who prefer one.
 - **Interview:** "I built three real versions of the home page with the real numbers and picked by looking at
   them, not by describing them; the chosen one is a fixed warm-dark theme that still prints light."
+
+## G24 - Lead with the mistakes finding; recommendation rule changed after the results (17 Dec 2026, slice-06b)
+- **Problem:** the site led with "100% fewer human clicks" and recommended "no human", while no human let 14 wrong
+  actions through. A support founder reads that as "14 bookings changed wrongly and you say no human is needed".
+- **Options:** keep the first rule and change only the hero (hero and chart note contradict); change the rule
+  quietly (dishonest); change it openly and show what the first rule picked (chosen).
+- **Chosen:** rule v2 = the first rule among setups that let no mistake through (`recommend`); the first rule stays
+  as `recommendBeforeResults` and Results + Report say what it picked and that the condition came after the results.
+  It now recommends review every write action. Hero: "0 of 14" wrong actions stopped by reviewing only money actions
+  (none of the mistakes involved money), then review every write's 21 stopped, 0 through, 110 clicks per 100.
+- **Given up:** a rule fully fixed before the results; the big "fewer clicks" number.
+- **Interview:** "My pre-set rule only looked at reliability, so it recommended no human while 14 wrong actions went
+  through. I changed it in the open and the site still shows what the old rule picked: a rule that ignores harm is
+  the wrong rule for a support desk."

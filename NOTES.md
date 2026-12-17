@@ -164,3 +164,8 @@ rows. Re-checked with `uv run python -m gatekeeper.metrics data/runs/final-<setu
   connection/timeout failures, all retried by the run.
 - `.env` SUPABASE_URL ends in `/rest/v1/`; the site's `lib/data.ts` adds `/rest/v1` itself, so builds (and Vercel,
   #10) need the bare project URL.
+
+## What didn't work: the first recommendation rule (17 Dec, slice-06b, G24)
+- The rule fixed before the final run looked only at pass^3 and clicks. With 20 tasks every interval overlaps, so it
+  picked the fewest clicks: "no human", which let 14 wrong actions through. Changed openly to also require 0 mistakes
+  let through (picks review every write); Results and Report say what the first rule picked.

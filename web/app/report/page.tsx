@@ -4,7 +4,7 @@ import PrintButton from "@/components/PrintButton";
 import Frame from "@/components/Frame";
 import { getResults, type ReviewSetup } from "@/lib/data";
 import { clicksPer100, pct } from "@/lib/format";
-import { REVIEW_ALL, hero, recommend } from "@/lib/recommend";
+import { MONEY_ONLY, NO_MONEY_MISTAKES, recommend, row, ruleChangeNote } from "@/lib/recommend";
 
 export const metadata: Metadata = { title: "Deployment report · Gatekeeper" };
 
@@ -24,8 +24,8 @@ const H2 = "mt-8 first:mt-0 font-serif text-[28px] leading-[34px] print:mt-3 pri
 export default async function Report() {
   const rows = await getResults();
   const best = recommend(rows);
-  const headline = hero(rows);
-  const reviewAll = rows.find((row) => row.setup === REVIEW_ALL)!;
+  const note = ruleChangeNote(rows);
+  const moneyOnly = row(rows, MONEY_ONLY);
   const { tasks, k } = best;
 
   return (
@@ -40,22 +40,17 @@ export default async function Report() {
       <Frame className="p-6 md:p-10 print:p-0">
         <div className="max-w-[68ch] print:max-w-none">
           <h2 className={H2}>Recommendation</h2>
-          {headline.kind === "fewer clicks" ? (
-            <p className="mt-2">
-              Use <span className="font-semibold">{best.setup}</span>. It needs {pct(headline.value)} fewer human clicks than reviewing every
-              write action ({clicksPer100(best.human_load)} against {clicksPer100(reviewAll.human_load)} per 100
-              conversations), and got {pct(best.pass_k)} of {tasks} tasks right on all {k} tries, against{" "}
-              {pct(reviewAll.pass_k)} when a human reviews every write.
-            </p>
-          ) : (
-            <p className="mt-2">
-              Use <span className="font-semibold">{REVIEW_ALL}</span>. It got {pct(best.pass_k)} of {tasks} tasks right on all {k} tries, and
-              no setup with fewer human clicks came within its 95% interval.
-            </p>
-          )}
+          <p className="mt-2">
+            Use <span className="font-semibold">{best.setup}</span>. It stopped {best.mistakes_stopped} mistakes and
+            let {best.mistakes_let_through} through, for {clicksPer100(best.human_load)} human clicks per 100
+            conversations, and got {pct(best.pass_k)} of {tasks} tasks right on all {k} tries. Reviewing only money
+            actions stopped {moneyOnly.mistakes_stopped} and let {moneyOnly.mistakes_let_through} through
+            {moneyOnly.mistakes_stopped === 0 && `: ${NO_MONEY_MISTAKES}`}.
+          </p>
           <p className="mt-2 text-sm text-ink-muted">
-            The rule was fixed before the results were in: among setups whose score is not below the 95% interval&rsquo;s
+            The rule: among setups that let no mistake through and whose score is not below the 95% interval&rsquo;s
             lower bound for reviewing every write, the one with the fewest human clicks.
+            {note && <> {note}</>}
           </p>
 
           <h2 className={H2}>The numbers</h2>
