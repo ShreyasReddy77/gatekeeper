@@ -35,7 +35,7 @@
 00. slice-06c (his ok 17 Dec: footer = name "Shreyas Reddy" linked to github.com/ShreyasReddy77 only; voice "I")
    MERGED: Home question headline + why + labelled "0 of 14" + "What I'd deploy", footer, Results h1, Replay line,
    metadata, DESIGN-BRIEF hero, G25. Browser check PASS (1280: label + number above the fold; 390/360 no h-scroll;
-   Report 1 page A4 + Letter). Known: at 360 the number falls below the first screen; facts list has no heading.
+   Report 1 page A4 + Letter). Polish merged too (his ask): mobile headline 28px + balanced, "0 of 14" on the first screen at 360x740/390x844; facts list heading "How it was tested".
    NEXT: he looks at http://127.0.0.1:8765, then #10.
 0a. slice-06b (his ok, 17 Dec) MERGED: rule v2 in web/lib/recommend.ts
    (`recommend` = first rule among 0-let-through setups, `recommendBeforeResults` = old rule), hero "0 of 14",
