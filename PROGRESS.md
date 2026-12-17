@@ -1,6 +1,6 @@
 # Progress
 
-## Chunk: #10 Deploy (SETUP.md steps for him, then check the live URL), then #11 Ship gate docs
+## Chunk: #11 Ship gate docs (#10 deploy done 17 Dec)
 
 ## State (17 Dec 2026)
 - Final run (#6) FINISHED 17 Dec 06:01, #6 closed (commit 2c36d00). 20 test tasks x k=3 per setup, 4 rows in
@@ -45,10 +45,8 @@
    Letter is tight: 12 px spare, anything added to the report spills to 2 pages). PR merged to main.
    NEXT: he looks at the site (http://127.0.0.1:8765 serves web/out; scratchpad serve_out.py copy in cf043c43...).
    Then #11 adds a /brag-slim launch video in the README (enable brag@brag in .claude/settings.json; he restarts).
-0. #10 plan saved (learn/plans/slice-07.md), shown 17 Dec, WAITING for his ok. Open question: keep repo private
-   until #11 then make public (recommended), or public now.
-1. #10: write the Vercel steps into SETUP.md (he does the clicks/keys/push), wait for his live URL, then check every
-   page on it, incl. 360 px (agent-browser in a sub-agent).
+0. #10 DONE 17 Dec: live at https://gatekeeper-mauve-theta.vercel.app, checked (all pass, no bugs), G26, closed.
+   Repo still PRIVATE: make it public at #11 (his click). New results need a Vercel redeploy.
 2. #11 ship gate: README (one sentence + one real number + screenshot), video shot list, Design decisions + What
    didn't work, INTERVIEW.md (questions only), learn/STUDY-GUIDE.md. Friday post idea: "Review only money actions
    stopped none of the agent's 14 mistakes, because none of them involved money."

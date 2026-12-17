@@ -284,3 +284,17 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Given up:** the number-first hero from the design brief; a few seconds before the big number shows.
 - **Interview:** "Founders give a link 30 seconds, so the page states the question, why it matters, then the
   answer, in that order. The number means nothing until you know what it answers."
+
+## G26 - Deploy: Vercel Git integration, two build-time keys, repo private until the ship gate (17 Dec 2026, #10)
+- **Problem:** founders open a link, they do not clone a repo. The site must go online without any key reaching a
+  visitor, and Shreyas does the clicks (accounts and keys are his).
+- **Options:** Vercel Git integration, import the repo (chosen); `vercel deploy --prebuilt` from his laptop (manual
+  each time, easy to forget); a wizard script vs. written steps (both: SETUP.md section 5 plus a one-off wizard that
+  puts the values on his clipboard so no key is shown on screen).
+- **Chosen:** project root `web/`, only `SUPABASE_URL` (bare, the site adds `/rest/v1`) and `SUPABASE_ANON_KEY`.
+  Every push to `main` rebuilds; new Supabase results need a redeploy. Repo stays private until #11. Live at
+  https://gatekeeper-mauve-theta.vercel.app. Checked live: all 9 page kinds 200 at 360/390/1280 px, no console
+  errors, no horizontal scroll, numbers equal Supabase, no key or Supabase URL in any shipped file.
+- **Given up:** a site that updates on its own when results change (needs a server; a rebuild is enough here).
+- **Interview:** "The keys exist only while Vercel builds the site; what ships is plain HTML, so there is nothing for
+  a visitor to steal and nothing to go down when the free database pauses."
