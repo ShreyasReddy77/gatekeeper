@@ -1,6 +1,6 @@
 # Progress
 
-## Chunk: #11 Ship gate docs (review + merge), then brag-slim video
+## Chunk: DONE. Gatekeeper shipped 17 Dec 2026 (ship gate docs, site, launch video)
 
 ## State (17 Dec 2026)
 - Final run (#6) FINISHED 17 Dec 06:01, #6 closed (commit 2c36d00). 20 test tasks x k=3 per setup, 4 rows in
@@ -31,26 +31,19 @@
 - New results need a Vercel redeploy (build-time read).
 
 ## Next step
-1. #11 ship gate (17 Dec): docs written (98ad99a), reviewed with mattpocock-skills:code-review (Standards + Spec),
-   fixes applied: "simulated human" wording, 21 stopped (not "all of them"), AI reviewer not "worse than no human",
-   Python 3.12 only, runbook resume + infra-retry rows, live-demo cut reason (G16 time, G14 paid model), glossary
-   trace link + recommended-setup rule. Skipped (judgement): duplicated results table across README/study guide.
-   PR merged, #11 closed. HIS steps now: make the repo public (Settings > Danger zone), record the video
-   (docs/VIDEO-SHOT-LIST.md), Friday post: "Review only money actions stopped none of the agent's 14 mistakes,
-   because none of them involved money."
-2. 17 Dec: /brag-slim video DONE with voice-over: brag-output/brag.mp4 (25.8 s, 1920x1080, 774 frames, -14 LUFS),
-   brag.jpg poster, share-copy.txt, brag-plan.md; sources in brag-output/work (video.html on the site's compiled CSS,
-   capture.py, audio.py, vo/ edge-tts en-US-AndrewNeural). He watches it; re-roll a scene/voice if he asks.
-   v2 (17 Dec, his ask): reordered to what it is -> numbers -> what it does. brag.mp4 now 30.6 s, 918 frames,
-   -14.5 LUFS, voice in work/vo2 (edge-tts --rate=+10%). v1 kept as brag-v1.mp4 (+ video-v1.html, audio-v1.py).
-   Then (his ask): no music under intro (0-5.4 s) or outro (27.0 s on), voice only; gate in audio.py, video
-   remuxed (frames unchanged). Previous mix kept as brag-v2-music.mp4. He said everything else is fine.
-   Older plan below (full /brag with Kokoro) only if he still wants it.
-   Launch video (17 Dec, his call): NO recorded video by him. brag@brag installed at project scope (.claude/settings.json, local only: .claude/ is gitignored;
-   brag-output/ added to .gitignore, uncommitted). He invokes `/brag --voice` himself after a restart: full brag with
-   Kokoro narration (local, free). Every spoken number from README. Then commit .gitignore, README link
-   to the video (he posts it), drop the "record the video" step and docs/VIDEO-SHOT-LIST.md if he wants.
-3. Optional, he decides: impeccable direction contract / finish review / DESIGN.md (skipped so far; hiring first).
+Gatekeeper is wrapped up (17 Dec). Left for HIM:
+1. Make the repo public (GitHub Settings > Danger zone): it is still PRIVATE.
+2. Friday post: "Review only money actions stopped none of the agent's 14 mistakes, because none of them involved
+   money." Video for the post: brag-output/brag.mp4 (also in the README as a GitHub upload), caption in
+   brag-output/share-copy.txt.
+3. Learn the project (Ground Zero, G9/D54): `drill` here, using learn/STUDY-GUIDE.md, INTERVIEW.md (15 questions),
+   learn/DECISIONS.md, learn/GLOSSARY.md, learn/ARCHITECTURE.md, learn/plans/slice-*.md.
+4. Then project 2, Showcase (about 10-12 days, due about 5 Jan 2027).
+
+Launch video (done 17 Dec): /brag-slim, 30.6 s, order what it is -> numbers -> what it does, voice only at the start
+and end. Sources in brag-output/work (gitignored): video.html, capture.py, audio.py, vo2/. README embeds it as a
+GitHub upload (his edit); docs/video.mp4 deleted. docs/VIDEO-SHOT-LIST.md left as written (he did not record one).
+Optional, his call: impeccable direction contract / finish review / DESIGN.md (skipped; hiring first).
 
 ## Read on resume
 - PROGRESS.md, learn/DECISIONS.md G27

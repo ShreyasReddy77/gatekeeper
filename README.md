@@ -7,9 +7,7 @@ approvals per conversation.
 **Live site:** https://gatekeeper-mauve-theta.vercel.app (results, chart, every conversation replayable, a one-page
 deployment report)
 
- **30-second launch video** (with voiceover):
-
- 
+**30-second launch video** (with voiceover):
 
 https://github.com/user-attachments/assets/e29792db-41af-48eb-bada-dd470bf65152
 
