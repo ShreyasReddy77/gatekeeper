@@ -32,7 +32,7 @@
 
 ## Next step
 Gatekeeper is wrapped up (17 Dec). Left for HIM:
-1. Make the repo public (GitHub Settings > Danger zone): it is still PRIVATE.
+1. DONE 17 Dec: repo is public.
 2. Friday post: "Review only money actions stopped none of the agent's 14 mistakes, because none of them involved
    money." Video for the post: brag-output/brag.mp4 (also in the README as a GitHub upload), caption in
    brag-output/share-copy.txt.
