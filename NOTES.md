@@ -169,3 +169,10 @@ rows. Re-checked with `uv run python -m gatekeeper.metrics data/runs/final-<setu
 - The rule fixed before the final run looked only at pass^3 and clicks. With 20 tasks every interval overlaps, so it
   picked the fewest clicks: "no human", which let 14 wrong actions through. Changed openly to also require 0 mistakes
   let through (picks review every write); Results and Report say what the first rule picked.
+
+## Ticket #10: deploy (17 Dec)
+- Live at https://gatekeeper-mauve-theta.vercel.app (Vercel Hobby, Git integration, root `web/`). First deploy built.
+- Live check: 4 pages + 4 replays + 404 at 360/390/1280: all 200, no console errors, no horizontal scroll, replay
+  controls work, report PDF one page, Results numbers = Supabase. Page text identical to the local real build.
+  Shipped HTML + 15 JS/CSS assets contain no anon key, no project id, no "supabase".
+- Nothing broke. The only trap known in advance: `.env`'s SUPABASE_URL ends in `/rest/v1/`; Vercel needs it bare.

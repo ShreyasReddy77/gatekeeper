@@ -20,7 +20,8 @@ flowchart LR
 
 Dropped 15 Dec (G16, D56): the live FastAPI backend, MCP server, Postgres checkpoints and the Live page.
 
-- **Next.js on Vercel (`web/`, ticket #9):** four static pages built once: Home (hero number, 4-setup chart),
+- **Next.js on Vercel (`web/`, ticket #9, live since #10 at https://gatekeeper-mauve-theta.vercel.app):** every
+  push to `main` rebuilds it (G26). Four static pages built once: Home (hero number, 4-setup chart),
   Results (table with 95% intervals), Trace replay (step rail, <kbd>H</kbd> jumps to the next human moment) and
   the Deployment report (prints to one page). `lib/data.ts` reads Supabase at build time (or practice rows with
   `GATEKEEPER_PRACTICE=1`, under a banner) and checks the rows; `lib/recommend.ts` holds the recommendation rule
