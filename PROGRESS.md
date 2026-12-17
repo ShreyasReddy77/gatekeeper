@@ -1,6 +1,6 @@
 # Progress
 
-## Chunk: #11 Ship gate docs (#10 deploy done 17 Dec)
+## Chunk: #11 Ship gate docs (review + merge), then brag-slim video
 
 ## State (17 Dec 2026)
 - Final run (#6) FINISHED 17 Dec 06:01, #6 closed (commit 2c36d00). 20 test tasks x k=3 per setup, 4 rows in
@@ -20,8 +20,7 @@
 - 17 Dec: the known low chart issues are FIXED (SetupChart): winner note lifted clear of the dashed line on narrow
   charts, labels left of a dot sit above it, a shared dot's tooltip puts setups side by side (740x360: 166 px tall,
   fits). Checked 390/740x360/1280 screenshots, 360 no h-scroll. Left by design: H skips AI-reviewer denials.
-- Local site for him to look at: build in web/, serve `web/out` on http://127.0.0.1:8765 (serve_out.py in scratchpad
-  713f5dd6...).
+- Local static servers (8765, 3123) STOPPED 17 Dec on his ask. To look again: build in web/, serve `web/out`.
 
 ## For #10 (deploy, HIS steps)
 - Vercel project root `web/`; env vars SUPABASE_URL and SUPABASE_ANON_KEY only (never GATEKEEPER_PRACTICE).
@@ -32,28 +31,19 @@
 - New results need a Vercel redeploy (build-time read).
 
 ## Next step
-00. slice-06c (his ok 17 Dec: footer = name "Shreyas Reddy" linked to github.com/ShreyasReddy77 only; voice "I")
-   MERGED: Home question headline + why + labelled "0 of 14" + "What I'd deploy", footer, Results h1, Replay line,
-   metadata, DESIGN-BRIEF hero, G25. Browser check PASS (1280: label + number above the fold; 390/360 no h-scroll;
-   Report 1 page A4 + Letter). Polish merged too (his ask): mobile headline 28px + balanced, "0 of 14" on the first screen at 360x740/390x844; facts list heading "How it was tested".
-   NEXT: he looks at http://127.0.0.1:8765, then #10.
-0a. slice-06b (his ok, 17 Dec) MERGED: rule v2 in web/lib/recommend.ts
-   (`recommend` = first rule among 0-let-through setups, `recommendBeforeResults` = old rule), hero "0 of 14",
-   Results/Report say what the old rule picked, chart subtitle line. Tests 6/6, tsc, lint, build OK; browser
-   checked Home 390/1280, Results 1280, Report prints 1 page (Letter). G24 + NOTES written.
-   Review fixes (1)-(13) DONE + browser check PASS 17 Dec (Home 390/1280/360, Results, Report 1 page A4 + Letter;
-   Letter is tight: 12 px spare, anything added to the report spills to 2 pages). PR merged to main.
-   NEXT: he looks at the site (http://127.0.0.1:8765 serves web/out; scratchpad serve_out.py copy in cf043c43...).
-   Then #11 adds a /brag-slim launch video in the README (enable brag@brag in .claude/settings.json; he restarts).
-0. #10 DONE 17 Dec: live at https://gatekeeper-mauve-theta.vercel.app, checked (all pass, no bugs), G26, closed.
-   Repo still PRIVATE: make it public at #11 (his click). New results need a Vercel redeploy.
-2. #11 ship gate: README (one sentence + one real number + screenshot), video shot list, Design decisions + What
-   didn't work, INTERVIEW.md (questions only), learn/STUDY-GUIDE.md. Friday post idea: "Review only money actions
-   stopped none of the agent's 14 mistakes, because none of them involved money."
+1. #11 ship gate (17 Dec): docs written (98ad99a), reviewed with mattpocock-skills:code-review (Standards + Spec),
+   fixes applied: "simulated human" wording, 21 stopped (not "all of them"), AI reviewer not "worse than no human",
+   Python 3.12 only, runbook resume + infra-retry rows, live-demo cut reason (G16 time, G14 paid model), glossary
+   trace link + recommended-setup rule. Skipped (judgement): duplicated results table across README/study guide.
+   PR merged, #11 closed. HIS steps now: make the repo public (Settings > Danger zone), record the video
+   (docs/VIDEO-SHOT-LIST.md), Friday post: "Review only money actions stopped none of the agent's 14 mistakes,
+   because none of them involved money."
+2. /brag-slim launch video as its own chunk (his yes, 17 Dec): brag@brag installed, not enabled; follow its SKILL.md
+   at ~/.claude/plugins/cache/brag/brag/0.6.0/skills/brag-slim/ directly, no restart.
 3. Optional, he decides: impeccable direction contract / finish review / DESIGN.md (skipped so far; hiring first).
 
 ## Read on resume
-- PROGRESS.md, NOTES.md section "Ticket #6: final run, result", learn/DECISIONS.md G22-G23
+- PROGRESS.md, learn/DECISIONS.md G27
 
 ## Done tickets (details in NOTES, DECISIONS, git log)
 - #2 pilot gate (14 Dec, PR #12): agent = kimi-k3.1-pro on NIM (G14).

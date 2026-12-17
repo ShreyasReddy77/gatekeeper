@@ -298,3 +298,16 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Given up:** a site that updates on its own when results change (needs a server; a rebuild is enough here).
 - **Interview:** "The keys exist only while Vercel builds the site; what ships is plain HTML, so there is nothing for
   a visitor to steal and nothing to go down when the free database pauses."
+
+## G27 - Ship gate: README leads with the mistakes finding (17 Dec 2026, #11)
+- **Problem:** the README still said "no agent yet"; founders reach the repo from the site's footer.
+- **Options for the README's one number:** "0 of 14" mistakes stopped by money-only review, with review-every-write's
+  21 stopped at 1.1 approvals (chosen: same finding as the site hero, G24, and the only difference the run can show);
+  pass^3 0.55 vs 0.45 (familiar, but the intervals overlap); "$0 for 240 conversations" (true, but not the finding).
+- **Chosen:** README = one sentence + that number + live link + Home screenshot and chart (taken from the live site),
+  full table with intervals and a "how to read it" paragraph, Design decisions, What didn't work, Run it. Engagement
+  docs in `docs/` (DISCOVERY, RUNBOOK, VIDEO-SHOT-LIST); `INTERVIEW.md` at the root, questions only; study guide in
+  `learn/`. Screenshots go stale if Home changes: retake them then.
+- **Given up:** a README that leads with reliability; a launch video in this slice (next, /brag-slim).
+- **Interview:** "The README says the same thing as the site in its first sentence, with the number the run can
+  actually defend, and right under the table it says what the run cannot show."
