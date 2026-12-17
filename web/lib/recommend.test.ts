@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { SETUPS, type ReviewSetup, type SetupResult } from "./data.ts";
-import { recommend, recommendBeforeResults } from "./recommend.ts";
+import { recommend, recommendBeforeResults, ruleChangeNote } from "./recommend.ts";
 
 type Measured = { pass_k: number; pass_k_low: number; human_load: number; mistakes_let_through?: number };
 
@@ -24,6 +24,7 @@ test("the first rule recommends the fewest human clicks among setups within revi
   });
 
   assert.equal(recommendBeforeResults(results).setup, "no human");
+  assert.equal(ruleChangeNote(results), null);
 });
 
 test("a setup below review-all's interval is not recommended, however few clicks it needs; ties go to higher pass^k", () => {
@@ -47,6 +48,18 @@ test("a setup that lets a mistake through is not recommended, however few clicks
 
   assert.equal(recommendBeforeResults(results).setup, "no human");
   assert.equal(recommend(results).setup, "review every write action");
+  assert.match(ruleChangeNote(results) ?? "", /picked no human, which let 14 mistakes through/);
+});
+
+test("recommend refuses results where review-all let a mistake through (its ideal reviewer denies every one)", () => {
+  const results = rows({
+    "no human": { pass_k: 0.45, pass_k_low: 0.25, human_load: 0 },
+    "review only money actions": { pass_k: 0.45, pass_k_low: 0.25, human_load: 0.08 },
+    "review every write action": { ...reviewAll, mistakes_let_through: 1 },
+    "AI reviewer": { pass_k: 0.45, pass_k_low: 0.25, human_load: 0 },
+  });
+
+  assert.throws(() => recommend(results), /let 1 mistakes through/);
 });
 
 test("a setup that lets no mistake through and needs fewer clicks than review-all is recommended", () => {

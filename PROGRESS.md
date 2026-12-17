@@ -32,24 +32,13 @@
 - New results need a Vercel redeploy (build-time read).
 
 ## Next step
-0a. slice-06b (his ok, 17 Dec) BUILT on branch `slice-06b-headline` (not merged): rule v2 in web/lib/recommend.ts
+0a. slice-06b (his ok, 17 Dec) MERGED: rule v2 in web/lib/recommend.ts
    (`recommend` = first rule among 0-let-through setups, `recommendBeforeResults` = old rule), hero "0 of 14",
    Results/Report say what the old rule picked, chart subtitle line. Tests 6/6, tsc, lint, build OK; browser
    checked Home 390/1280, Results 1280, Report prints 1 page (Letter). G24 + NOTES written.
-   Standards review DONE (fix these on resume): (1) drop "14" from recommend.ts docstring (V7); (2) UI says
-   "wrong actions" - glossary terms are "mistakes stopped / let through" (L1), use them; (3) footnote + "none involved
-   money" text duplicated in results/report: one shared helper; (4) export MONEY_ONLY + row() from recommend.ts
-   instead of rows.find(...)!; (5) rename `first` -> beforeResultsPick, `money` -> moneyOnly; (6) report footnote as a
-   JSX fragment like results; (7) page.tsx comment "most people would pick first" -> author's reasoning; (8) recommend()
-   should throw a clear error if review-all ever lets a mistake through.
-   Spec review DONE too (fix on resume): (9) v1 note must say WHY it changed (a rule that lets 14 mistakes through
-   can't be defended for a support desk); (10) "had no mistakes condition" reads backwards -> "had no condition on
-   mistakes"; (11) Home chart sentence drops the pass^3 half of the rule; say "the only setup that let none
-   through" or state the full rule; (12) hero must say the reviewer is simulated/ideal (21/0 is by construction);
-   (13) hero 14 vs 21: add "each setup is its own run". Then re-run both reviews quickly only if changes are big.
-   NEXT: fix (1)-(13), rebuild + browser check (mattpocock-skills:code-review, `main` vs branch, spec learn/plans/slice-06b.md) -> fix ->
-   PR + merge -> show him the site (local: build web/ with bare SUPABASE_URL, serve web/out with scratchpad
-   serve_out.py on 8765, open in his browser). Then #10.
+   Review fixes (1)-(13) DONE + browser check PASS 17 Dec (Home 390/1280/360, Results, Report 1 page A4 + Letter;
+   Letter is tight: 12 px spare, anything added to the report spills to 2 pages). PR merged to main.
+   NEXT: he looks at the site (http://127.0.0.1:8765 serves web/out; scratchpad serve_out.py copy in cf043c43...).
    Then #11 adds a /brag-slim launch video in the README (enable brag@brag in .claude/settings.json; he restarts).
 0. #10 plan saved (learn/plans/slice-07.md), shown 17 Dec, WAITING for his ok. Open question: keep repo private
    until #11 then make public (recommended), or public now.

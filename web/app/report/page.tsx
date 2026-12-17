@@ -4,7 +4,7 @@ import PrintButton from "@/components/PrintButton";
 import Frame from "@/components/Frame";
 import { getResults, type ReviewSetup } from "@/lib/data";
 import { clicksPer100, pct } from "@/lib/format";
-import { recommend, recommendBeforeResults } from "@/lib/recommend";
+import { MONEY_ONLY, NO_MONEY_MISTAKES, recommend, row, ruleChangeNote } from "@/lib/recommend";
 
 export const metadata: Metadata = { title: "Deployment report · Gatekeeper" };
 
@@ -24,8 +24,8 @@ const H2 = "mt-8 first:mt-0 font-serif text-[28px] leading-[34px] print:mt-3 pri
 export default async function Report() {
   const rows = await getResults();
   const best = recommend(rows);
-  const first = recommendBeforeResults(rows);
-  const money = rows.find((row) => row.setup === "review only money actions")!;
+  const note = ruleChangeNote(rows);
+  const moneyOnly = row(rows, MONEY_ONLY);
   const { tasks, k } = best;
 
   return (
@@ -41,18 +41,16 @@ export default async function Report() {
         <div className="max-w-[68ch] print:max-w-none">
           <h2 className={H2}>Recommendation</h2>
           <p className="mt-2">
-            Use <span className="font-semibold">{best.setup}</span>. It stopped {best.mistakes_stopped} wrong actions
-            and let {best.mistakes_let_through} through, for {clicksPer100(best.human_load)} human clicks per 100
+            Use <span className="font-semibold">{best.setup}</span>. It stopped {best.mistakes_stopped} mistakes and
+            let {best.mistakes_let_through} through, for {clicksPer100(best.human_load)} human clicks per 100
             conversations, and got {pct(best.pass_k)} of {tasks} tasks right on all {k} tries. Reviewing only money
-            actions stopped {money.mistakes_stopped} and let {money.mistakes_let_through} through
-            {money.mistakes_stopped === 0 && ": none of the agent’s mistakes involved money"}.
+            actions stopped {moneyOnly.mistakes_stopped} and let {moneyOnly.mistakes_let_through} through
+            {moneyOnly.mistakes_stopped === 0 && `: ${NO_MONEY_MISTAKES}`}.
           </p>
           <p className="mt-2 text-sm text-ink-muted">
             The rule: among setups that let no mistake through and whose score is not below the 95% interval&rsquo;s
             lower bound for reviewing every write, the one with the fewest human clicks.
-            {first !== best &&
-              ` The rule fixed before the results had no mistakes condition and picked ${first.setup}, which let ` +
-                `${first.mistakes_let_through} wrong actions through; the condition was added after the results.`}
+            {note && <> {note}</>}
           </p>
 
           <h2 className={H2}>The numbers</h2>
