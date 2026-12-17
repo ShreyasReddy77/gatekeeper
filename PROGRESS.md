@@ -32,6 +32,9 @@
 - New results need a Vercel redeploy (build-time read).
 
 ## Next step
+0a. BEFORE #10 (his ask, 17 Dec): slice-06b plan saved (learn/plans/slice-06b.md), WAITING for his ok: rule v2
+   (+ 0 mistakes let through -> "review every write", v1 result shown and labelled), hero "0 of 14" (money-only).
+   Then #11 adds a /brag-slim launch video in the README (enable brag@brag in .claude/settings.json; he restarts).
 0. #10 plan saved (learn/plans/slice-07.md), shown 17 Dec, WAITING for his ok. Open question: keep repo private
    until #11 then make public (recommended), or public now.
 1. #10: write the Vercel steps into SETUP.md (he does the clicks/keys/push), wait for his live URL, then check every
