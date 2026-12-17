@@ -13,7 +13,7 @@ Questions only. Shreyas answers them out loud in a `drill`; answers and correcti
 9. Your pilot said NO GO. What did you change, and why not just cut the test set in half?
 10. Your trace review found a bag-allowance error. Why did you fix it with code instead of a better prompt, and how did you measure the fix?
 11. You changed your recommendation rule after seeing the results. Why is that not cheating?
-12. Why did the AI reviewer do worse than no human at all? What would you try next?
+12. The AI reviewer stopped 1 mistake and denied 3 correct actions. Why was it so weak, and what would you try next?
 13. How did you run 240 conversations on free tiers without losing work when the provider was down?
 14. The site reads Supabase only at build time. What does that buy you, and what does it cost?
 15. If an airline asked you to deploy this next month, what would you change first?

@@ -29,7 +29,8 @@ uv run python -m gatekeeper.eval --run <name> --setup "review every write action
 
 - Setups: `no human`, `review every write action`, `review only money actions`, `AI reviewer`.
 - `--split` has no default on purpose: test tasks belong to the final run only.
-- A records file is never overwritten: pick a new `--run` name. Re-running the same command replays the cache at no cost.
+- If a run stopped (exit code 1), run the same command again: done calls replay from the cache. A finished run's file
+  is never overwritten; to replay it, use a new `--run` name (0 new calls).
 - Add `--trace` to send the run to Phoenix (start Phoenix first).
 
 Recompute metrics from any records file, offline: `uv run python -m gatekeeper.metrics data/runs/<name>.jsonl`.
@@ -53,7 +54,7 @@ Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-Execut
 |---|---|---|
 | "Provider busy: waiting 10 min" in the log | NIM free queue full (503/504, or 429 after every retry) | Nothing: it resumes from the cache by itself |
 | Exit code 3, status "daily quota used" | A provider's daily quota (Gemini 500/day) | Nothing if started with `run_final.ps1`: it waits an hour and restarts. By hand: run the same command later |
-| "conversations ended in infrastructure_error: waiting 10 min" | tau2 turned a timeout or dropped connection into an errored conversation | Nothing: it retries 3 times, 10 min apart, and saves nothing while any remain |
+| "conversations ended in infrastructure_error: waiting 10 min" | tau2 turned a timeout or dropped connection into an errored conversation | Nothing at first: it retries twice, 10 min apart. If errors remain after the 3rd try it stops and saves nothing (notification "final run stopped"): start it again later |
 | Laptop slept, process killed, power cut | | Start the same command again. Done calls replay from the cache; finished setups are skipped |
 | A provider returns the same error after a code fix | The cache replays a reply stored before the fix | Delete those rows from `data/cache/gatekeeper.db` (see NOTES, 14 Dec run 4), then re-run |
 | "Test tasks were used before the final run" | A test task id appears in an earlier run's files | Do not delete the evidence; the test is no longer clean. Decide with the decision log before going on |

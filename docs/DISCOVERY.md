@@ -69,11 +69,11 @@ The final run took about 33 hours (15 Dec 20:47 to 17 Dec 06:01).
 - **Fix the agent before comparing reviewers.** Trace review of 15 practice conversations found 5 failures (3 the
   simulator's, 1 bag-allowance misread, 1 early transfer). One code check on bag updates took it from 10 to 11 of 15
   (G19). It runs in every setup, before any reviewer.
-- **The live demo was cut** (G16): NIM's trial terms allow evaluation only, so a live chat would have needed a paid
-  model. The measurement answers the business question; the site replays all 240 recorded conversations instead.
+- **The live demo was cut for time** (G16, D56). It would also have needed a paid model: NIM's trial terms allow
+  evaluation only (G14). The measurement answers the business question; the site replays all 240 recorded conversations instead.
 
 ## Answer (final run, 20 test tasks x 3 tries per setup)
 
-Reviewing only money actions stopped 0 of the agent's 14 wrong actions: none of them involved money. A human
-approving every write action stopped all 21 wrong proposals at 1.1 approvals per conversation. Reliability intervals
+Reviewing only money actions stopped 0 of the agent's 14 wrong actions: none of them involved money. A simulated human
+(an ideal reviewer) approving every write action stopped all 21 wrong proposals at 1.1 approvals per conversation. Reliability intervals
 overlap across all 4 setups. Recommendation: review every write action. Full table in README.md and on the site.

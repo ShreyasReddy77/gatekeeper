@@ -1,7 +1,7 @@
 # Gatekeeper
 
 An AI airline support agent run under 4 review setups on a public benchmark: reviewing only money actions stopped
-**0 of its 14 wrong actions**, while a human approving every write action stopped all 21 it proposed, at 1.1
+**0 of its 14 wrong actions**, while a simulated human approving every write action stopped all 21 it proposed, at 1.1
 approvals per conversation.
 
 **Live site:** https://gatekeeper-mauve-theta.vercel.app (results, chart, every conversation replayable, a one-page
@@ -90,12 +90,12 @@ From `NOTES.md`:
 - **tau2's scorer called a paid model.** Its "did the agent say X" check needs an OpenAI judge; I switched to its
   original substring rule (G18), so scores are "tau2 airline, substring communicate scoring", not the official
   leaderboard's.
-- **Cut, not failed:** the live chat with an approvals inbox, the MCP server and Postgres checkpoints (G16). The
-  measurement answers the business question; the live demo would have needed a paid model.
+- **Cut, not failed:** the live chat with an approvals inbox, the MCP server and Postgres checkpoints (G16). Cut for
+  time (D56); the measurement answers the business question, and a live demo would also have needed a paid model (G14).
 
 ## Run it
 
-Windows PowerShell, Python 3.12 or 3.13, [uv](https://docs.astral.sh/uv/). Keys: `SETUP.md`. Operating it (runs,
+Windows PowerShell, Python 3.12 (3.13 removed `audioop`, which tau2 needs), [uv](https://docs.astral.sh/uv/). Keys: `SETUP.md`. Operating it (runs,
 resumes, redeploys): `docs/RUNBOOK.md`.
 
 ```powershell

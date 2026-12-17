@@ -7,8 +7,9 @@ One page to revise before interviews. Numbers: final run records (`data/runs/fin
 "An AI support agent can cancel bookings and send refunds, so a company has to decide which actions a human
 approves first. I built an airline support agent on tau2-bench, a public benchmark, and ran it under four review
 setups: no human, review every write, review only money actions, and an AI reviewer. Reviewing only money actions,
-the obvious answer, stopped zero of the agent's 14 wrong actions, because none of them involved money. A human
-approving every booking change stopped all of them for about one click per conversation. It ran 240 conversations
+the obvious answer, stopped zero of the agent's 14 wrong actions, because none of them involved money. A simulated
+human approving every write action let none through: it stopped all 21 wrong proposals for about one click per
+conversation. It ran 240 conversations
 over 33 hours on free tiers, cost nothing, and every conversation can be replayed on the site."
 
 ## The problem
@@ -51,7 +52,7 @@ Final run: about 33 h, $0, about 113K tokens per conversation (no human).
 
 1. The first recommendation rule picked "no human" while 14 wrong actions went through.
 2. Reviewing only money actions stopped nothing: the mistakes were flight, bag and passenger changes.
-3. The AI reviewer stopped 1 mistake and denied 3 correct actions: worse than no reviewer.
+3. The AI reviewer stopped 1 mistake and denied 3 correct actions; on reliability it could not be told apart from no human.
 
 ## Ten questions most likely asked
 
