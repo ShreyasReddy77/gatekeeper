@@ -142,4 +142,25 @@ Same 15 conversations (same tasks, k, seeds), no human; only the code changed.
   enough to let the site read it: `sql/results.sql` grants SELECT. Check (scratch script, REST with the anon key):
   GET 200, POST 401, DELETE 401; a practice row upserted twice gave one row and was deleted.
 - Seal check on 15 Dec: `used_test_tasks(RUNS_DIR)` = {} (no test task in any earlier records or conversations file).
-- Final numbers: not run yet.
+
+## Ticket #6: final run, result (17 Dec)
+Command: `uv run python -m gatekeeper.final` via `scripts/run_final.ps1`, unattended 15 Dec 20:47 to 17 Dec 06:01
+(about 33 h, NIM free tier). 20 test tasks x k=3 = 60 conversations per setup, all 240 ended by the simulator, no error
+rows. Re-checked with `uv run python -m gatekeeper.metrics data/runs/final-<setup>.jsonl`: same as the 4 Supabase rows
+(anon REST GET). 95% intervals from the Supabase rows.
+| setup | pass^1 (95%) | pass^3 (95%) | human load | mistakes stopped / let through | correct denied | s/conv |
+|---|---|---|---|---|---|---|
+| no human | 0.667 (0.50-0.82) | 0.45 (0.25-0.65) | 0 | 0 / 14 | 0 | 567 |
+| review only money actions | 0.667 (0.50-0.82) | 0.45 (0.25-0.65) | 0.08 | 0 / 14 | 0 | 567 |
+| review every write action | 0.717 (0.55-0.87) | 0.55 (0.35-0.75) | 1.10 | 21 / 0 | 0 | 609 |
+| AI reviewer | 0.650 (0.48-0.80) | 0.45 (0.25-0.65) | 0 | 1 / 14 | 3 | 585 |
+- Money-only = no human, to the digit: none of the 14 mistakes was a money action, so the reviewer approved 5
+  correct money actions and changed nothing (replayed no human's cache, 0 new calls).
+- Review-every-write is best on both pass numbers, but every interval overlaps: 20 tasks cannot separate the setups.
+  What is clear is the count: the ideal reviewer stopped every mistake (21 stopped; not comparable to no human's 14,
+  since a denied agent goes on differently and can try again) at 1.1 reviews per conversation.
+- The AI reviewer (Gemini) is again below no human: it stopped 1 mistake and denied 3 correct actions (G17 held).
+- Tool accuracy 100% everywhere, escalation 0%, cost $0 (free tier). Provider: ~35 busy-queue 503 waits and 3
+  connection/timeout failures, all retried by the run.
+- `.env` SUPABASE_URL ends in `/rest/v1/`; the site's `lib/data.ts` adds `/rest/v1` itself, so builds (and Vercel,
+  #10) need the bare project URL.
