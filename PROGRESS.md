@@ -17,8 +17,11 @@
   Fixed after the browser check: chart labels of dots at about the same height go under their dot (1280 + 390 ok).
   Browser check (agent-browser) 8/8 after that fix: console, numbers, replay H, report 1 page A4+Letter light,
   360/390 no h-scroll, keyboard, reduced motion.
-- Known low, left: "no human needed here" note crosses the dashed line at 390 px (halo); 3-setup tooltip taller than
-  a 360-400 px landscape screen; H skips AI-reviewer denials by design (human moments only).
+- 17 Dec: the known low chart issues are FIXED (SetupChart): winner note lifted clear of the dashed line on narrow
+  charts, labels left of a dot sit above it, a shared dot's tooltip puts setups side by side (740x360: 166 px tall,
+  fits). Checked 390/740x360/1280 screenshots, 360 no h-scroll. Left by design: H skips AI-reviewer denials.
+- Local site for him to look at: build in web/, serve `web/out` on http://127.0.0.1:8765 (serve_out.py in scratchpad
+  713f5dd6...).
 
 ## For #10 (deploy, HIS steps)
 - Vercel project root `web/`; env vars SUPABASE_URL and SUPABASE_ANON_KEY only (never GATEKEEPER_PRACTICE).

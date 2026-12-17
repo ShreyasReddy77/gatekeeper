@@ -69,6 +69,8 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
   const shown = active === null ? null : dots[active];
   const k = rows[0].k;
   const shownY = shown?.y;
+  const noteLift = narrow ? 36 : 16; // on a narrow chart the dashed line climbs steeply under the note
+  const tipWidth = Math.min((shown?.rows.length ?? 1) * 240, width - 16);
 
   // Measured before paint, so a tall tooltip (3 setups on one dot) never flashes off a short landscape screen.
   useLayoutEffect(() => {
@@ -149,7 +151,9 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
               />
               <text
                 x={under ? dot.x - 6 : leftOf(dot.x) ? dot.x - 12 : dot.x + 12}
-                y={under ? dot.y + 24 : dot.y + 4}
+                // A label left of its dot sits a little above it, clear of the dashed line arriving from the left
+                // (not the winner's, whose note is already there).
+                y={under ? dot.y + 24 : leftOf(dot.x) && !isWinner ? dot.y - 10 : dot.y + 4}
                 textAnchor={leftOf(dot.x) ? "end" : "start"}
                 className="halo fill-ink text-[13px]"
               >
@@ -161,7 +165,7 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
 
         <text
           x={winner.x}
-          y={winner.y < PAD.top + 32 ? winner.y + 30 : winner.y - 16}
+          y={winner.y - noteLift < PAD.top + 16 ? winner.y + 30 : winner.y - noteLift}
           textAnchor={leftOf(winner.x) ? "end" : "start"}
           className="reveal-note halo fill-ink font-serif text-[18px] italic"
         >
@@ -172,12 +176,17 @@ export default function SetupChart({ rows, recommended }: { rows: SetupResult[];
       {shown && (
         <div
           ref={tip}
-          className={`pointer-events-none absolute w-60 -translate-x-1/2 border border-line bg-surface p-3 text-sm shadow-sm ${below ? "" : "-translate-y-full"}`}
-          // 128 = half the tooltip's w-60 (120 px) plus 8, so it never pokes past the chart's sides.
-          style={{ left: Math.min(Math.max(shown.x, 128), width - 128), top: below ? shown.y + 14 : shown.y - 14 }}
+          className={`pointer-events-none absolute grid -translate-x-1/2 grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 border border-line bg-surface p-3 text-sm shadow-sm ${below ? "" : "-translate-y-full"}`}
+          // 240 px per setup, side by side when the chart is wide enough, so a shared dot's tooltip stays short on a
+          // landscape phone; the +8 margins keep it inside the chart's sides.
+          style={{
+            width: tipWidth,
+            left: Math.min(Math.max(shown.x, tipWidth / 2 + 8), width - tipWidth / 2 - 8),
+            top: below ? shown.y + 14 : shown.y - 14,
+          }}
         >
           {shown.rows.map((row) => (
-            <dl key={row.setup} className="[&+&]:mt-3">
+            <dl key={row.setup}>
               <dt className="font-semibold">{row.setup}</dt>
               <dd>
                 pass^{row.k} {pct(row.pass_k)}{" "}
