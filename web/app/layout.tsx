@@ -18,7 +18,8 @@ const mono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["lati
 export const metadata: Metadata = {
   title: "Gatekeeper: where the human sits in a support agent",
   description:
-    "Four review setups for an airline support agent, measured on tau2-bench airline: reliability against human clicks.",
+    "I built an airline support agent and measured which of its actions a human should approve: 4 review setups, " +
+    "20 benchmark tasks, 3 tries each.",
 };
 
 const NAV = [
@@ -55,7 +56,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 sm:px-6">{children}</main>
         <footer className="border-t border-line">
           <p className="mx-auto max-w-[1200px] px-4 py-6 text-sm text-ink-muted sm:px-6 print:py-2">
-            Fictional airline, real public benchmark (tau2-bench airline).
+            Built by{" "}
+            <a href="https://github.com/ShreyasReddy77" className="underline decoration-line underline-offset-4 hover:text-ink">
+              Shreyas Reddy
+            </a>{" "}
+            · Fictional airline, real public benchmark (tau2-bench airline).
           </p>
         </footer>
       </body>

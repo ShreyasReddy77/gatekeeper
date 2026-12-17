@@ -89,10 +89,11 @@ export default async function Results() {
       <Frame first className="p-6 md:p-10">
         <p className="eyebrow">Results</p>
         <h1 className="mt-4 font-serif text-[40px] leading-[44px] md:text-[56px] md:leading-[60px]">
-          Four setups, one <em>agent</em>
+          Same agent, four ways to <em>review</em> it
         </h1>
         <p className="mt-4 max-w-[68ch]">
-          Each setup ran the same {tasks} test tasks {k} times. &ldquo;Right on all tries&rdquo; counts a task only if all{" "}
+          The full numbers behind the home page: how often the agent got the task right, how many times a human had to
+          click, and how many mistakes each setup stopped or let through. Each setup ran the same {tasks} test tasks {k} times. &ldquo;Right on all tries&rdquo; counts a task only if all{" "}
           {k} tries got it right. The recommended setup ({best.setup}) is marked with a bar: the fewest human clicks
           among setups that let no mistake through and whose score is not below the 95% interval&rsquo;s lower bound
           for reviewing every write action.

@@ -271,3 +271,16 @@ Short versions of portfolio decisions D46-D55 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Interview:** "My pre-set rule only looked at reliability, so it recommended no human while 14 wrong actions went
   through. I changed it in the open and the site still shows what the old rule picked: a rule that ignores harm is
   the wrong rule for a support desk."
+
+## G25 - The site explains itself before it shows a number (17 Dec 2026, slice-06c)
+- **Problem:** Home opened with "0 of 14 mistakes stopped..." A stranger did not know what agent, what mistakes, why it
+  matters, or who built it. The site goes with job applications, so it has to sell the work and the builder.
+- **Options:** add one line above the number (number still lands first); question headline, then why, then the
+  number and what I'd deploy (chosen); a long landing page with About-me sections (30-second visitors don't scroll).
+- **Chosen:** eyebrow + question headline ("Which of its actions should a human approve first?") + two "why"
+  sentences, then "0 of 14" + "What I'd deploy". First person "I" (built alone). Footer on every page: "Built by
+  Shreyas Reddy" linking to his GitHub profile only (no email or LinkedIn, his call). Results/Replay get one line
+  on what the page is for; the Report headline stays (Letter print has 12 px spare).
+- **Given up:** the number-first hero from the design brief; a few seconds before the big number shows.
+- **Interview:** "Founders give a link 30 seconds, so the page states the question, why it matters, then the
+  answer, in that order. The number means nothing until you know what it answers."
