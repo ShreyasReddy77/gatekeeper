@@ -34,7 +34,7 @@ export default async function Replay() {
         </h1>
         <p className="mt-4 max-w-[68ch]">
           Each recorded conversation can be replayed: what the customer said, what the agent did, and where a reviewer
-          stepped in. Coral marks a human decision; press <kbd>H</kbd> in the player to jump to the next one.
+          stepped in. Check any number on this site by watching the conversations behind it. Coral marks a human decision; press <kbd>H</kbd> in the player to jump to the next one.
         </p>
       </Frame>
 

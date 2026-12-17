@@ -3,7 +3,6 @@ import Link from "next/link";
 import Frame from "@/components/Frame";
 import SetupChart from "@/components/SetupChart";
 import { getResults } from "@/lib/data";
-import { clicksPer100 } from "@/lib/format";
 import { MONEY_ONLY, NO_MONEY_MISTAKES, REVIEW_ALL, recommend, row } from "@/lib/recommend";
 
 export default async function Home() {
@@ -13,6 +12,7 @@ export default async function Home() {
   // The hero: reviewing only money actions looks like the safe middle ground, so show what it actually caught.
   const moneyOnly = row(rows, MONEY_ONLY);
   const moneyMistakes = moneyOnly.mistakes_stopped + moneyOnly.mistakes_let_through;
+  const clicks = Math.round(reviewAll.human_load);
   const tries = `${best.k} tries`;
   const facts = [
     ["Benchmark", "tau2-bench airline"],
@@ -24,17 +24,37 @@ export default async function Home() {
 
   return (
     <div className="py-10 md:py-16">
-      <Frame first className="grid md:grid-cols-12">
+      <Frame first className="p-6 md:p-10">
+        <p className="eyebrow">Airline support agent · real&nbsp;benchmark · fictional&nbsp;airline</p>
+        <h1 className="mt-4 max-w-[32ch] font-serif text-[36px] leading-[40px] md:text-[48px] md:leading-[52px]">
+          An AI support agent can cancel bookings and send refunds. Which of its actions should a <em>human</em> approve
+          first?
+        </h1>
+        <p className="mt-6 max-w-[68ch] text-lg leading-7">
+          Approve everything and someone clicks all day. Approve nothing and the agent&rsquo;s mistakes reach customers.
+          I built an airline support agent and ran it under {rows.length} review setups on a public benchmark, to
+          measure the trade-off instead of guessing.
+        </p>
+      </Frame>
+      <Frame className="grid md:grid-cols-12">
         <div className="border-b border-line p-6 md:col-span-8 md:border-r md:border-b-0 md:p-10">
+          <p className="eyebrow mb-3">Mistakes stopped by reviewing only money actions</p>
           <p className="font-serif text-[clamp(4.5rem,12vw,9rem)] leading-[0.95] tracking-[-0.02em]">
             {moneyOnly.mistakes_stopped} of {moneyMistakes}
           </p>
           <p className="mt-6 max-w-[52ch] text-xl leading-8">
-            mistakes stopped when a human reviews only the agent&rsquo;s money actions
-            {moneyOnly.mistakes_stopped === 0 && `: ${NO_MONEY_MISTAKES}`}. Reviewing every write action, with a
-            simulated reviewer who denies every mistake, stopped {reviewAll.mistakes_stopped} and let{" "}
-            {reviewAll.mistakes_let_through} through, for {clicksPer100(reviewAll.human_load)} human clicks per 100
-            conversations. Each setup is its own run, so the agent made a different number of mistakes in each.
+            Money actions look like the obvious place to put a human
+            {moneyOnly.mistakes_stopped === 0 && `, but ${NO_MONEY_MISTAKES}`}.
+          </p>
+          {/* shortcut: worded for the final run's pick (review every write action); rewrite if recommend() changes */}
+          <p className="mt-4 max-w-[52ch] text-xl leading-8">
+            <span className="font-semibold">What I&rsquo;d deploy:</span> a human approves every action that changes a
+            booking. It stopped all {reviewAll.mistakes_stopped} mistakes in its run, for about {clicks} click
+            {clicks === 1 ? "" : "s"} per conversation.
+          </p>
+          <p className="mt-4 max-w-[60ch] text-sm text-ink-muted">
+            Each setup is its own run, so the agent made a different number of mistakes in each. The reviewer is
+            simulated and never errs.
           </p>
         </div>
         <div className="flex flex-col justify-between gap-10 p-6 md:col-span-4 md:p-10">

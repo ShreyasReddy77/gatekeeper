@@ -74,9 +74,11 @@ Use serif italic for emphasis inside headlines (e.g. "where the *human* should s
 
 **Grid.** Max width 1200px, 12 columns, 24px gutters, 1px `line` hairlines between sections. Vertical rhythm on a 8px base, with 96px between sections on desktop and 64px on mobile.
 
-**Home hero.**
-- Mono eyebrow (`FICTIONAL AIRLINE · REAL EVAL`).
-- The headline number, which must come from the eval, rendered huge in serif, followed by one sentence in Inter at 20px.
+**Home hero.** (Changed in slice-06c, G25: the question comes before the number, so a stranger knows what it answers.)
+- Mono eyebrow (`AIRLINE SUPPORT AGENT · REAL BENCHMARK · FICTIONAL AIRLINE`).
+- A serif question headline, then two sentences on why it matters, in first person ("I built...").
+- The headline number, which must come from the eval, rendered huge in serif, followed by the finding and "What I'd
+  deploy" in Inter at 20px.
 - Two buttons: "Watch it live" (ink fill) and "See the results" (text link).
 - The 4-setup chart sits right below.
 
