@@ -9,7 +9,11 @@ deployment report)
 
  **30-second launch video** (with voiceover):
 
- C:\Gatekeeper\brag-output\brag.mp4
+ 
+
+https://github.com/user-attachments/assets/e29792db-41af-48eb-bada-dd470bf65152
+
+
 
 ![Gatekeeper home page: the question, "0 of 14", and how it was tested](docs/screenshot.png)
 
