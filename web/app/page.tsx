@@ -23,14 +23,14 @@ export default async function Home() {
   ];
 
   return (
-    <div className="py-10 md:py-16">
+    <div className="py-6 md:py-16">
       <Frame first className="p-6 md:p-10">
         <p className="eyebrow">Airline support agent · real&nbsp;benchmark · fictional&nbsp;airline</p>
-        <h1 className="mt-4 max-w-[32ch] font-serif text-[36px] leading-[40px] md:text-[48px] md:leading-[52px]">
+        <h1 className="mt-4 max-w-[32ch] font-serif text-balance text-[28px] leading-[32px] md:text-[48px] md:leading-[52px]">
           An AI support agent can cancel bookings and send refunds. Which of its actions should a <em>human</em> approve
           first?
         </h1>
-        <p className="mt-6 max-w-[68ch] text-lg leading-7">
+        <p className="mt-4 max-w-[68ch] md:mt-6 md:text-lg md:leading-7">
           Approve everything and someone clicks all day. Approve nothing and the agent&rsquo;s mistakes reach customers.
           I built an airline support agent and ran it under {rows.length} review setups on a public benchmark, to
           measure the trade-off instead of guessing.
@@ -58,14 +58,17 @@ export default async function Home() {
           </p>
         </div>
         <div className="flex flex-col justify-between gap-10 p-6 md:col-span-4 md:p-10">
-          <dl className="font-mono text-[12px] leading-5 uppercase">
-            {facts.map(([term, value]) => (
-              <div key={term} className="flex justify-between gap-4 border-b border-line py-2 first:pt-0">
-                <dt className="tracking-[0.08em] text-ink-muted">{term}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <div>
+            <h2 className="eyebrow mb-3 text-ink">How it was tested</h2>
+            <dl className="font-mono text-[12px] leading-5 uppercase">
+              {facts.map(([term, value]) => (
+                <div key={term} className="flex justify-between gap-4 border-b border-line py-2 first:pt-0">
+                  <dt className="tracking-[0.08em] text-ink-muted">{term}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           <div className="flex flex-wrap items-center gap-6">
             <Link href="/replay" className="bg-vivid px-5 py-3 font-semibold text-bg">
               Watch a replay
