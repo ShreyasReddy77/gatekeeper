@@ -74,20 +74,22 @@ Before you start, open `.env` (see the top of this file) and keep it open: you c
      in `web/`, not at the top of the repo.
    - **Framework Preset**: it should now say **Next.js**. Leave **Build and Output Settings** as they are.
 4. Open **Environment Variables** and add exactly two:
-   - `SUPABASE_URL`: the `SUPABASE_URL` value from `.env`, but **delete the `/rest/v1/` at the end**. It must look
-     like `https://abcdefgh.supabase.co`, nothing after `.co`. (The site adds `/rest/v1` itself; with it twice
-     the build fails.)
+   - `SUPABASE_URL`: the `SUPABASE_URL` value from `.env`, **cut down to `https://abcdefgh.supabase.co`**: nothing
+     after `.co`, no `/rest/v1/`, no closing `/`. (Your `.env` value ends in `/rest/v1/`. The site adds `/rest/v1`
+     itself; with it twice the build fails.)
    - `SUPABASE_ANON_KEY`: the `SUPABASE_ANON_KEY` value from `.env`. This is the public key: it can only read the
      results table.
    - Never add `SUPABASE_SERVICE_ROLE_KEY` (it bypasses every security rule) or `GATEKEEPER_PRACTICE` (it builds
      the site with practice data).
 5. Click **Deploy** and wait about 2 minutes, until you see **Congratulations**.
-   If the build fails with `Supabase setup_results: HTTP ...`, the free Supabase project is probably paused
+   If the build fails with `Supabase setup_results: HTTP ...`: first check the two values from step 4
+   (**Settings** > **Environment Variables**). If they are right, the free Supabase project is probably paused
    (it pauses after 7 days idle): open https://supabase.com/dashboard, open `gatekeeper`, click
    **Restore project**, wait for it, then in Vercel open **Deployments**, the failed one, **...** > **Redeploy**.
    Any other error: copy the last 20 lines of the build log to Claude.
-6. Click **Continue to Dashboard**. Under **Domains** copy the short address, like `https://gatekeeper-xyz.vercel.app`,
-   and paste it to Claude. Share only this one: the long per-deployment addresses ask visitors to log in to Vercel.
+6. Click **Continue to Dashboard**. Under **Domains** copy the short address, like
+   `https://gatekeeper-xyz.vercel.app`, and paste it to Claude. Share only this one:
+   the long per-deployment addresses ask visitors to log in to Vercel.
 
 From now on every push to `main` rebuilds the site by itself. New results in Supabase show up only after a rebuild:
 **Deployments** > newest > **...** > **Redeploy**.
@@ -95,8 +97,8 @@ From now on every push to `main` rebuilds the site by itself. New results in Sup
 ## 6. GitHub repo
 
 1. Go to https://github.com/new.
-2. Repository name: `gatekeeper`. Private for now (it goes public at the ship gate, ticket #11). Leave **Add a README**, **.gitignore** and **licence** all
-   unticked, so the repo is empty.
+2. Repository name: `gatekeeper`. Private for now (it goes public at the ship gate, ticket #11). Leave
+   **Add a README**, **.gitignore** and **licence** all unticked, so the repo is empty.
 3. Click **Create repository**. Do not push yet; Claude will tell you when (you run the push).
 
 ## 7. Run the check
