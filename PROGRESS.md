@@ -36,10 +36,6 @@
    stopped none of the agent's 14 mistakes, because none of them involved money."
 3. Optional, he decides: impeccable direction contract / finish review / DESIGN.md (skipped so far; hiring first).
 
-## Laptop power (15 Dec, his request) - restore now that the run is over
-- `powercfg /change standby-timeout-ac 10`
-- `powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 1; powercfg /setactive SCHEME_CURRENT`
-
 ## Read on resume
 - PROGRESS.md, NOTES.md section "Ticket #6: final run, result", learn/DECISIONS.md G22-G23
 
