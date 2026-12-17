@@ -21,3 +21,6 @@ node_modules/
 .claude/
 .mypy_cache/
 .ruff_cache/
+
+# /brag launch video output (local; he posts it)
+brag-output/

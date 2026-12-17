@@ -7,6 +7,9 @@ approvals per conversation.
 **Live site:** https://gatekeeper-mauve-theta.vercel.app (results, chart, every conversation replayable, a one-page
 deployment report)
 
+**Video (30 s):** [docs/video.mp4](docs/video.mp4): what Gatekeeper is, the two numbers, and a replay of a human
+denying a booking.
+
 ![Gatekeeper home page: the question, "0 of 14", and how it was tested](docs/screenshot.png)
 
 The airline is **fictional**. The benchmark is real and public:
