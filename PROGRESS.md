@@ -38,8 +38,18 @@
    PR merged, #11 closed. HIS steps now: make the repo public (Settings > Danger zone), record the video
    (docs/VIDEO-SHOT-LIST.md), Friday post: "Review only money actions stopped none of the agent's 14 mistakes,
    because none of them involved money."
-2. /brag-slim launch video as its own chunk (his yes, 17 Dec): brag@brag installed, not enabled; follow its SKILL.md
-   at ~/.claude/plugins/cache/brag/brag/0.6.0/skills/brag-slim/ directly, no restart.
+2. 17 Dec: /brag-slim video DONE with voice-over: brag-output/brag.mp4 (25.8 s, 1920x1080, 774 frames, -14 LUFS),
+   brag.jpg poster, share-copy.txt, brag-plan.md; sources in brag-output/work (video.html on the site's compiled CSS,
+   capture.py, audio.py, vo/ edge-tts en-US-AndrewNeural). He watches it; re-roll a scene/voice if he asks.
+   v2 (17 Dec, his ask): reordered to what it is -> numbers -> what it does. brag.mp4 now 30.6 s, 918 frames,
+   -14.5 LUFS, voice in work/vo2 (edge-tts --rate=+10%). v1 kept as brag-v1.mp4 (+ video-v1.html, audio-v1.py).
+   Then (his ask): no music under intro (0-5.4 s) or outro (27.0 s on), voice only; gate in audio.py, video
+   remuxed (frames unchanged). Previous mix kept as brag-v2-music.mp4. He said everything else is fine.
+   Older plan below (full /brag with Kokoro) only if he still wants it.
+   Launch video (17 Dec, his call): NO recorded video by him. brag@brag installed at project scope (.claude/settings.json, local only: .claude/ is gitignored;
+   brag-output/ added to .gitignore, uncommitted). He invokes `/brag --voice` himself after a restart: full brag with
+   Kokoro narration (local, free). Every spoken number from README. Then commit .gitignore, README link
+   to the video (he posts it), drop the "record the video" step and docs/VIDEO-SHOT-LIST.md if he wants.
 3. Optional, he decides: impeccable direction contract / finish review / DESIGN.md (skipped so far; hiring first).
 
 ## Read on resume
